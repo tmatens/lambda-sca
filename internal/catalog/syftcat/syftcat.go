@@ -43,6 +43,9 @@ var installedCatalogers = map[string]bool{
 	"binary-classifier-cataloger":        true,
 }
 
+// peCataloger is Syft's cataloger for native Windows PE files (ADR-0021).
+const peCataloger = "pe-binary-package-cataloger"
+
 // Cataloger runs Syft over an extracted origin.
 type Cataloger struct {
 	limits archive.Limits
@@ -119,10 +122,14 @@ func (c *Cataloger) config() *syft.CreateSBOMConfig {
 		// directory selection skips node_modules/*/package.json. It is not
 		// an OS image, so OS package-database catalogers are left out (the
 		// RPM one also needs a SQLite driver lambda-sca does not register).
+		// Lambda runs Linux, so a native Windows executable or DLL is never
+		// loaded; the PE cataloger only turns files such as setuptools'
+		// cli.exe launchers into nameless, versionless packages. .NET
+		// assemblies are PE files too, but the dotnet catalogers read them.
 		WithCatalogerSelection(cataloging.NewSelectionRequest().
 			WithDefaults("directory").
 			WithAdditions("javascript-package-cataloger").
-			WithRemovals("os")).
+			WithRemovals("os", peCataloger)).
 		WithPackagesConfig(pc).
 		WithArchiveConfig(cataloging.ArchiveSearchConfig{
 			IncludeIndexedArchives:   true,

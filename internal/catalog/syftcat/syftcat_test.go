@@ -25,6 +25,29 @@ func jar(entries ...fixturegen.Entry) []byte {
 	return fixturegen.ZIP(append([]fixturegen.Entry{fixturegen.File("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")}, entries...)...)
 }
 
+// TestCatalogSkipsWindowsExecutables checks that a native Windows
+// executable, such as the cli-64.exe launcher setuptools ships, is not
+// reported as a package: Lambda never runs it, and Syft can only name it
+// after the file, with no version.
+func TestCatalogSkipsWindowsExecutables(t *testing.T) {
+	nettest.Deny(t)
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "python", "setuptools", "cli-64.exe")
+	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(exe, fixturegen.WindowsPE(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pkgs, err := New(archive.DefaultLimits()).Catalog(context.Background(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range pkgs {
+		t.Errorf("unexpected package %s %s@%s at %v", p.Type, p.Name, p.Version, p.Locations)
+	}
+}
+
 func TestCatalog(t *testing.T) {
 	nettest.Deny(t)
 	inner := jar(pom("org.example.inner", "inner-lib", "2.0.0"), fixturegen.File("org/example/inner/I.class", "x"))
