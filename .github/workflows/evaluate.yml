@@ -13,6 +13,7 @@ on:
   pull_request:
     paths:
       - 'eval/**'
+      - 'internal/**'
       - '.github/workflows/evaluate.yml'
 
 permissions:
@@ -49,8 +50,8 @@ jobs:
           "$RUNNER_TEMP/grype" version | head -3
       - name: build corpus
         run: |
-          (cd spike/blindspots/corpus/tools && npm ci --no-audit --no-fund)
-          spike/blindspots/corpus/build.sh "$RUNNER_TEMP/corpus" all
+          (cd eval/corpus/tools && npm ci --no-audit --no-fund)
+          eval/corpus/build.sh "$RUNNER_TEMP/corpus" all
       - name: download the database (lambda-sca db update)
         run: |
           "$RUNNER_TEMP/lambda-sca" db update --db-dir "$RUNNER_TEMP/db"
@@ -61,6 +62,8 @@ jobs:
         run: |
           python3 -I eval/differential/compare.py "$RUNNER_TEMP/results" "$RUNNER_TEMP/corpus" | tee "$RUNNER_TEMP/comparison.md"
           cat "$RUNNER_TEMP/comparison.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: scan public Lambda layers
+        run: eval/real-layers/run.sh "$RUNNER_TEMP/real" "$RUNNER_TEMP/lambda-sca" "$RUNNER_TEMP/grype" "$RUNNER_TEMP/db" | tee "$RUNNER_TEMP/real-layers.txt"
       - name: show one report
         run: |
           r="$RUNNER_TEMP/results/clean-python-function/lambda-sca.json"
@@ -77,4 +80,5 @@ jobs:
           path: |
             ${{ runner.temp }}/results
             ${{ runner.temp }}/comparison.md
+            ${{ runner.temp }}/real-layers.txt
           retention-days: 14

@@ -46,10 +46,16 @@ PY
   "$GRYPE" "dir:$out/unpacked" -c "$HERE/grype-baseline.yaml" -o json >"$out/grype.json" 2>"$out/grype.err" || true
   rm -rf "$out/unpacked"
 
-  # lambda-sca.
+  # lambda-sca, with layers and runtime from meta.json when it names them.
+  runtime=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("runtime",""))' "$meta")
+  [ -n "$runtime" ] || runtime=$(runtime_for "$case")
+  layer_args=()
+  while IFS= read -r l; do
+    [ -n "$l" ] && layer_args+=(--layer "$dir/$l")
+  done < <(python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1])).get("layers",[])))' "$meta")
   start=$(date +%s.%N)
   code=0
-  "$LSCA" scan --function "$dir/artifact.zip" --runtime "$(runtime_for "$case")" --db-dir "$DB" \
+  "$LSCA" scan --function "$dir/artifact.zip" "${layer_args[@]}" --runtime "$runtime" --db-dir "$DB" \
     --output json --fail-on none --allow-incomplete >"$out/lambda-sca.json" 2>"$out/lambda-sca.err" || code=$?
   end=$(date +%s.%N)
   printf 'exit=%s\nseconds=%.1f\n' "$code" "$(echo "$end - $start" | bc)" >"$out/meta.txt"

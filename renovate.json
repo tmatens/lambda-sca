@@ -52,9 +52,9 @@
       "automerge": false
     },
     {
-      "description": "spike/ holds throwaway spike code with deliberately pinned, often vulnerable, corpus dependencies. Nothing moves them: the directory is deleted once the spike's ADRs are written (PLAN.md M1).",
+      "description": "eval/corpus builds Lambda artifacts with deliberately pinned, often vulnerable, dependencies so the evaluation has known answers. Nothing moves them: changing a version changes the expected results, so it is done by hand with the corpus.",
       "matchFileNames": [
-        "spike/**"
+        "eval/corpus/**"
       ],
       "enabled": false
     }

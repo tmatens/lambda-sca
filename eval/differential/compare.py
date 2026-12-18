@@ -38,6 +38,22 @@ def covered(item, pool):
     ids, name = item[0], item[1]
     return any(name == p[1] and ids & p[0] for p in pool)
 
+def check_layered(case, meta, report):
+    """Print whether every expected package copy got the expected status."""
+    if report is None:
+        print(f"LAYERED {case}: no report")
+        return
+    got = {}
+    for p in report.get("packages", []):
+        got.setdefault((norm(p["name"]), p["version"]), []).append(p["resolution"]["status"])
+    bad = []
+    for e in meta["expect"]:
+        statuses = got.get((norm(e["name"]), e["version"]), [])
+        if statuses != [e["status"]]:
+            bad.append(f'{e["name"]}@{e["version"]}: want {e["status"]}, got {statuses or "missing"}')
+    gating = sorted({f["resolution"] for f in report.get("findings", [])})
+    print(f"LAYERED {case}: {'ok' if not bad else 'MISMATCH ' + '; '.join(bad)} (finding resolutions: {gating})")
+
 def main():
     results, corpus = sys.argv[1], sys.argv[2]
     rows, totals = [], {}
@@ -48,6 +64,9 @@ def main():
         grype = grype_findings(os.path.join(d, "grype.json")) or []
         lsca, report = lsca_findings(os.path.join(d, "lambda-sca.json"))
         info = dict(l.split("=", 1) for l in open(os.path.join(d, "meta.txt")).read().split())
+        if meta["kind"] == "layered":
+            check_layered(case, meta, report)
+            continue
         if lsca is None:
             rows.append((case, meta["kind"], len(oracle), "-", "-", "-", "-", info.get("exit"), info.get("seconds"), "no report"))
             continue

@@ -53,7 +53,7 @@ Semantics:
   ships a source map, scans the lockfile, or suppresses the finding. That is
   the point, and the README says so up front.
 - The detectors are heuristics. The corpus that measures them
-  (`spike/blindspots/corpus`, moving to a scheduled job) must grow from user
+  (`eval/corpus`, measured weekly by `evaluate.yml`) must grow from user
   reports: a false positive becomes a clean corpus case.
 - Small pure-Python packages missing from the curated import-name list are
   not detected. The list is data with an update path

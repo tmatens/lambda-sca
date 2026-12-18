@@ -45,6 +45,30 @@ jobs:
         run: go test -race ./...
       - name: golden files unchanged by tests
         run: git diff --exit-code
+      # ADR-0020: a scan makes no network connection. The tests deny the
+      # network in-process; this runs the end-to-end scan test again inside a
+      # network namespace with no interfaces, which also catches dials that
+      # bypass Go's default transport and resolver.
+      - name: end-to-end scan with no network interfaces
+        working-directory: internal/app
+        run: |
+          go test -c -o "$RUNNER_TEMP/app.test" .
+          sudo unshare --net -- "$RUNNER_TEMP/app.test" -test.run 'TestScan' -test.v 2>&1 | tee "$RUNNER_TEMP/netns.log"
+          grep -q '^--- PASS: TestScanGolden' "$RUNNER_TEMP/netns.log"
+      # ADR-0014: SARIF output is checked against the published 2.1.0 schema.
+      - name: SARIF output matches the 2.1.0 schema
+        env:
+          # SARIF 2.1.0 is a finished OASIS standard, so the schema is pinned
+          # and deliberately not updated by Renovate.
+          SARIF_SCHEMA_COMMIT: d428b42f8d4770c02cad2978d55b17252462eb2b
+          # renovate: datasource=pypi depName=jsonschema
+          JSONSCHEMA_VERSION: 4.26.0
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/sarif-schema.json" \
+            "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/${SARIF_SCHEMA_COMMIT}/sarif-2.1/schema/sarif-schema-2.1.0.json"
+          pip install --quiet "jsonschema==${JSONSCHEMA_VERSION}"
+          python3 -I -c 'import json, sys, jsonschema; jsonschema.validate(json.load(open(sys.argv[2])), json.load(open(sys.argv[1]))); print("valid")' \
+            "$RUNNER_TEMP/sarif-schema.json" internal/report/testdata/report.golden.sarif
 
   # Seed corpora already run as ordinary tests in the test job. This job
   # explores beyond them for a short, fixed time on every pull request.

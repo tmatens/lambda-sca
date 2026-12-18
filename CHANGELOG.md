@@ -22,3 +22,11 @@ All notable changes are recorded here. The format follows
 - `lambda-sca scan` with table, JSON and SARIF output, OpenVEX suppressions,
   and documented exit codes (ADR-0013 to ADR-0016).
 - `lambda-sca db status`, `db update` and `db import`.
+
+### Fixed
+
+- Blind-spot detection read Python metadata without a `RECORD` file as no
+  metadata, and missed packages shipped as bytecode only. Both occur in
+  published layers.
+- Hard links inside nested archives are summarised per archive instead of
+  reported one by one.

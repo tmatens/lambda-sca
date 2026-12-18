@@ -5,6 +5,7 @@ import (
 	"io"
 	"io/fs"
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/tmatens/lambda-sca/internal/archive"
@@ -67,6 +68,7 @@ func (idx *fileIndex) computeOwnership() error {
 			npmRoots[dir+"/"] = true
 		}
 	}
+	idx.ownByDistName()
 	for p := range idx.files {
 		for dir := path.Dir(p); dir != "." && dir != "/"; dir = path.Dir(dir) {
 			if npmRoots[dir+"/"] {
@@ -101,4 +103,58 @@ func (idx *fileIndex) read(p string, limit int64) ([]byte, error) {
 	}
 	defer func() { _ = f.Close() }()
 	return io.ReadAll(io.LimitReader(f, limit))
+}
+
+var reDistInfo = regexp.MustCompile(`^(.+)-[^-]+\.(dist-info|egg-info)$`)
+
+// normName folds a Python distribution or import name for comparison.
+func normName(s string) string {
+	return strings.Trim(reNameSep.ReplaceAllString(strings.ToLower(s), "_"), "_")
+}
+
+var reNameSep = regexp.MustCompile(`[-_.]+`)
+
+// ownByDistName covers metadata directories without a RECORD, which some
+// published layers strip (the Datadog Python layer removes every one). A
+// distribution then owns the top-level entries beside it whose names match
+// its own: "wrapt" for wrapt, "_ddtrace_internal" for ddtrace_internal, and
+// "opentelemetry" (a namespace package) for opentelemetry-api.
+func (idx *fileIndex) ownByDistName() {
+	dists := map[string][]string{} // site directory -> normalised distribution names
+	for p := range idx.files {
+		dir := path.Dir(p)
+		m := reDistInfo.FindStringSubmatch(path.Base(dir))
+		if m == nil {
+			continue
+		}
+		if _, hasRecord := idx.files[dir+"/RECORD"]; hasRecord {
+			continue
+		}
+		site := path.Dir(dir)
+		dists[site] = append(dists[site], normName(m[1]))
+	}
+	if len(dists) == 0 {
+		return
+	}
+	for p := range idx.files {
+		for site, names := range dists {
+			prefix := site + "/"
+			if site == "." {
+				prefix = ""
+			}
+			rest, ok := strings.CutPrefix(p, prefix)
+			if !ok {
+				continue
+			}
+			top, _, _ := strings.Cut(rest, "/")
+			top = strings.TrimSuffix(strings.TrimSuffix(top, ".py"), ".pyc")
+			t := normName(top)
+			for _, d := range names {
+				if t == d || strings.HasPrefix(d, t+"_") {
+					idx.owned[p] = true
+					break
+				}
+			}
+		}
+	}
 }
