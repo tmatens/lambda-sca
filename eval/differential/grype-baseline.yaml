@@ -1,0 +1,6 @@
+# Grype settings for the baseline run: Grype's own defaults, as a user would
+# run it, except that the database is the one already downloaded.
+check-for-app-update: false
+db:
+  auto-update: false
+  validate-age: false

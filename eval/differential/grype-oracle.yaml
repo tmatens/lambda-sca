@@ -1,0 +1,18 @@
+# Grype settings for the oracle run: CPE matching off for language
+# packages, as in lambda-sca (internal/match), so the comparison measures
+# cataloging and resolution rather than matcher configuration.
+check-for-app-update: false
+db:
+  auto-update: false
+  validate-age: false
+match:
+  java:
+    using-cpes: false
+  javascript:
+    using-cpes: false
+  python:
+    using-cpes: false
+  rust:
+    using-cpes: false
+  stock:
+    using-cpes: false
