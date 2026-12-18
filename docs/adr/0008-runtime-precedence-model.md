@@ -1,0 +1,61 @@
+# 0008. Runtime precedence model
+
+- Status: accepted
+- Date: 2026-12-18
+
+## Context
+
+Layer-aware resolution needs to know, for each runtime, where packages are
+searched for and which copy wins when the function and its layers carry the
+same package. AWS documents part of this. The rest is unstated: which layer
+wins a same-path collision, the order of the two Python layer directories,
+the current `NODE_PATH`, and any ordering for Java between the function and its
+layers (PLAN.md section 5; evidence in `docs/research/`).
+
+A wrong "loaded" label is the worst error this tool can make: it tells a user
+that a vulnerable copy is not the one in use.
+
+## Decision
+
+- The model is data, in `internal/runtime/model.json`, embedded in the binary.
+  Each search root and each ordering rule names a citation, and the loader
+  rejects the model if any rule's citation is missing or its confidence is not
+  `documented` or `observed`.
+- Citations record the URL read, the date of the page copy, what it says, and
+  whether that is a verbatim quote or a summary.
+- Where no rule decides, `Order` returns `Ambiguous` with the reason. It never
+  falls back to a plausible guess.
+- Only Python, Node.js and Java are modelled. Every other runtime identifier is
+  accepted and reported as not modelled.
+- Runtime identifiers come from AWS's supported and deprecated tables.
+  Deprecated identifiers are accepted, because functions on them keep running,
+  and flagged.
+
+Rules in MVP1:
+
+| Runtime | Decided | Source |
+|---|---|---|
+| Python | function before `/opt/python` and before `/opt/python/lib/pythonX.Y/site-packages` | python-package |
+| Node.js | function `node_modules` before `/opt/nodejs/nodeNN/node_modules` and `/opt/nodejs/node_modules` | nodejs-package |
+| Java | jars in the function's `lib` load in Unicode order; first class wins | java-package |
+
+Ambiguous until the precedence experiment (spike B) settles them:
+
+- which layer's file survives a same-path collision;
+- `/opt/python` against `/opt/python/lib/pythonX.Y/site-packages`;
+- `/opt/nodejs/nodeNN/node_modules` against `/opt/nodejs/node_modules` (the
+  only documented `NODE_PATH` sample still names `node12`);
+- for Java, function classes against function jars, function jars against
+  layer jars, and the order of jars in `/opt/java/lib`.
+
+Experiment results are added as rules with confidence `observed`, citing a
+write-up committed under `docs/research/`.
+
+## Consequences
+
+- Java resolution is mostly ambiguous until the experiment runs, and the user
+  documentation must say so.
+- Node.js 24 and 26 versioned layer directories are assumed to follow the
+  documented `nodeNN` pattern; the published table stops at `node22`.
+- Adding a runtime family, or a rule, is a data change with a citation, plus a
+  fixture that exercises it.
