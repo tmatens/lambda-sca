@@ -85,6 +85,11 @@ All notable changes are recorded here. The format follows
   message naming the flag. An exceeded limit that a flag can raise names
   that flag.
 
+- An archive holding two files whose names differ only in case (`Mod.py` and
+  `mod.py`) failed with exit 10 on a case-insensitive file system, the macOS
+  default. The second file is now a `name-collision` blind spot and the scan
+  exits 3; Lambda's file system holds both, so the scan says one was not
+  seen.
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
   validates a golden SARIF file for an empty scan.
