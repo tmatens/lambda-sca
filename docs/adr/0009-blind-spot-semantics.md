@@ -46,6 +46,12 @@ Semantics:
   cargo-auditable).
 - Packages recovered from a blind spot are matched and labelled inferred
   (ADR-0010).
+- A file that a cataloger attributes to a package with a known version is
+  not a blind spot, whatever its format. Shared libraries built by Fedora
+  and Amazon Linux 2023 carry an ELF `.note.package` naming their RPM; Syft
+  reads it, the package is matched, and the file is not reported as an
+  `opaque-binary` (added 2026-12-18, after the public AWS SDK for pandas
+  layer exited 3 for two libraries whose package was already identified).
 
 ## Consequences
 

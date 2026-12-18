@@ -122,12 +122,34 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 	if len(idx) == 1 {
 		c := copies[idx[0]]
 		if c.Root == "" {
-			res[idx[0]] = Resolution{Copy: c, Status: Ambiguous, Reason: "outside every documented search path for " + rt.ID}
+			res[idx[0]] = Resolution{Copy: c, Status: Ambiguous, Reason: offPathReason(rt, c.Package)}
 			return
 		}
 		res[idx[0]] = Resolution{Copy: c, Status: Loaded, Reason: "only copy"}
 		return
 	}
+
+	// A copy outside every search root is not shadowed by one inside a
+	// root: nothing documented says it is not loaded (vendored packages,
+	// for example, are imported through a path the package adds itself).
+	// It is ambiguous on its own terms, and the others are decided without
+	// it.
+	var onPath []int
+	for _, i := range idx {
+		if copies[i].Root == "" {
+			res[i] = Resolution{Copy: copies[i], Status: Ambiguous, Reason: offPathReason(rt, copies[i].Package)}
+			continue
+		}
+		onPath = append(onPath, i)
+	}
+	switch len(onPath) {
+	case 0:
+		return
+	case 1:
+		res[onPath[0]] = Resolution{Copy: copies[onPath[0]], Status: Loaded, Reason: "only copy on a search path"}
+		return
+	}
+	idx = onPath
 
 	collision := mergeCollision(copies, idx)
 	// Find a copy that every documented rule places before all others.
@@ -164,6 +186,22 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 	}
 }
 
+// nativeTypes are package types found in native code rather than through a
+// language runtime's module search path.
+var nativeTypes = map[string]bool{"rpm": true, "deb": true, "apk": true, "binary": true}
+
+// offPathReason explains why a copy outside every modelled search root is
+// ambiguous. Native libraries get their own reason: the dynamic loader finds
+// them through LD_LIBRARY_PATH, where the runtime image's own directories
+// come before the function's and the layers' lib directories, and the image's
+// contents are not modelled, so a copy may or may not be the one loaded.
+func offPathReason(rt runtime.Runtime, p catalog.Package) string {
+	if nativeTypes[p.Type] {
+		return "native code is found through LD_LIBRARY_PATH, which searches the runtime image's own libraries first; lambda-sca does not model the image, so it cannot tell whether this copy is loaded"
+	}
+	return "outside every documented search path for " + rt.ID
+}
+
 // firstOverAll reports whether copy i is found before every other copy in
 // idx by a documented rule, and the citation for it.
 func firstOverAll(rt runtime.Runtime, copies []Copy, i int, idx []int) (string, bool) {
@@ -173,9 +211,6 @@ func firstOverAll(rt runtime.Runtime, copies []Copy, i int, idx []int) (string, 
 			continue
 		}
 		a, b := copies[i], copies[j]
-		if b.Root == "" {
-			continue // a copy off every search path never wins
-		}
 		la := runtime.Location{Root: a.Root, Layer: a.Origin.Layer}
 		lb := runtime.Location{Root: b.Root, Layer: b.Origin.Layer}
 		if la == lb && a.Origin == b.Origin {

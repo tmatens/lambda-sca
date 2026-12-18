@@ -150,6 +150,25 @@ func TestResolve(t *testing.T) {
 			want: "f0:@aws-sdk/client-s3@3.600.0=loaded l0:@aws-sdk/client-s3@3.500.0=shadowed>3.600.0",
 		},
 		{
+			name:    "a vendored copy off the path is not shadowed by an installed one",
+			runtime: "python3.12",
+			pkgs: []pkg{
+				{1, "python", "packaging", "26.3", "python/setuptools/_vendor/packaging-26.3.dist-info/METADATA"},
+				{1, "python", "packaging", "26.4", "python/packaging-26.4.dist-info/METADATA"},
+			},
+			want: "l0:packaging@26.3=ambiguous l0:packaging@26.4=loaded",
+		},
+		{
+			name:    "off-path copies do not stop an on-path order deciding",
+			runtime: "nodejs22.x",
+			pkgs: []pkg{
+				{0, "npm", "axios", "1.7.0", "node_modules/axios/package.json"},
+				{1, "npm", "axios", "1.6.0", "nodejs/node_modules/axios/package.json"},
+				{1, "npm", "axios", "1.5.0", "nodejs/node18/node_modules/axios/package.json"},
+			},
+			want: "f0:axios@1.7.0=loaded l0:axios@1.6.0=shadowed>1.7.0 l0:axios@1.5.0=ambiguous",
+		},
+		{
 			name:    "node versioned directory for another runtime is off the path",
 			runtime: "nodejs22.x",
 			pkgs: []pkg{

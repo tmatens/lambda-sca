@@ -41,6 +41,18 @@ All notable changes are recorded here. The format follows
 - `lambda-sca db -h`, `db --help` and `db help` printed "unknown subcommand";
   they now print the `db` usage. Unknown `--fail-on` and `--output` values list
   the accepted ones.
+- A shared library whose ELF package note identifies its RPM was still
+  reported as an `opaque-binary` blind spot, making the scan incomplete
+  although the package had been identified and matched. Files a cataloger
+  attributes to a versioned package are no longer blind spots (ADR-0009).
+  The public AWS SDK for pandas layer had two such libraries.
+- A copy outside every search path, such as `setuptools/_vendor/packaging`,
+  was labelled `shadowed` when an installed copy of the same package
+  existed, but `ambiguous` when it did not. It is now `ambiguous` in both
+  cases (ADR-0008), so a vulnerable vendored copy gates the scan.
+- Native-library packages were labelled "outside every documented search
+  path"; the reason now says that `LD_LIBRARY_PATH` searches the runtime
+  image's own libraries first, which is why the copy is ambiguous.
 - Blind-spot detection read Python metadata without a `RECORD` file as no
   metadata, and missed packages shipped as bytecode only. Both occur in
   published layers.

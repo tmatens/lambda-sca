@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/tmatens/lambda-sca/internal/archive"
 	"github.com/tmatens/lambda-sca/internal/blindspot"
@@ -83,7 +84,7 @@ func Inventorize(ctx context.Context, set input.ArtifactSet, limits archive.Limi
 			return nil, fmt.Errorf("%s: cataloging: %w", o.Origin, err)
 		}
 		catalog.Sort(pkgs)
-		spots, err := blindspot.Detect(ctx, blindspot.Input{FS: os.DirFS(o.Dir), Manifest: o.Manifest})
+		spots, err := blindspot.Detect(ctx, blindspot.Input{FS: os.DirFS(o.Dir), Manifest: o.Manifest, Identified: identified(pkgs)})
 		if err != nil {
 			return nil, fmt.Errorf("%s: blind-spot detection: %w", o.Origin, err)
 		}
@@ -99,4 +100,23 @@ func Inventorize(ctx context.Context, set input.ArtifactSet, limits archive.Limi
 		})
 	}
 	return inv, nil
+}
+
+// identified lists the files of o that a cataloger attributed to a package
+// with a known version, so blind-spot detection does not report them.
+// Locations inside nested archives are left out: detection looks at the
+// archive, not at its members.
+func identified(pkgs []catalog.Package) []string {
+	var out []string
+	for _, p := range pkgs {
+		if p.Version == "" || strings.EqualFold(p.Version, "unknown") {
+			continue
+		}
+		for _, loc := range p.Locations {
+			if !strings.Contains(loc, "!/") {
+				out = append(out, loc)
+			}
+		}
+	}
+	return out
 }
