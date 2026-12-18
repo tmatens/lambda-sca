@@ -1,0 +1,194 @@
+    {
+      "schemaVersion": "1.0",
+      "tool": {
+        "name": "lambda-sca",
+        "version": "test"
+      },
+      "engines": [
+        {
+          "name": "syft",
+          "version": "unknown"
+        },
+        {
+          "name": "grype",
+          "version": "unknown"
+        }
+      ],
+      "database": {
+        "schema": "v6.1.11",
+        "built": "0001-01-01T00:00:00Z",
+        "source": "grype db build"
+      },
+      "runtime": {
+        "id": "python3.12",
+        "family": "python",
+        "deprecated": false,
+        "modelled": true
+      },
+      "limits": {
+        "MaxTotalBytes": 536870912,
+        "MaxInspectedBytes": 1073741824,
+        "MaxEntries": 200000,
+        "MaxEntryRatio": 200,
+        "MaxArchiveRatio": 100,
+        "RatioFloorBytes": 1048576,
+        "MaxDepth": 3,
+        "MaxPathBytes": 4096,
+        "MaxPathComponents": 128
+      },
+      "complete": false,
+      "origins": [
+        {
+          "kind": "function",
+          "name": "function.zip",
+          "files": 4,
+          "bytes": 30818
+        },
+        {
+          "kind": "layer",
+          "name": "deps-layer",
+          "files": 2,
+          "bytes": 59
+        }
+      ],
+      "packages": [
+        {
+          "index": 0,
+          "origin": {
+            "kind": "function",
+            "name": "function.zip"
+          },
+          "name": "lsca-fixture-py",
+          "version": "1.0.0",
+          "type": "python",
+          "purl": "pkg:pypi/lsca-fixture-py@1.0.0",
+          "locations": [
+            "lsca_fixture_py-1.0.0.dist-info/METADATA"
+          ],
+          "evidence": "installed",
+          "resolution": {
+            "status": "loaded",
+            "cite": "python-package"
+          }
+        },
+        {
+          "index": 1,
+          "origin": {
+            "kind": "layer",
+            "name": "deps-layer"
+          },
+          "name": "lsca-fixture-py",
+          "version": "1.2.0",
+          "type": "python",
+          "purl": "pkg:pypi/lsca-fixture-py@1.2.0",
+          "locations": [
+            "python/lsca_fixture_py-1.2.0.dist-info/METADATA"
+          ],
+          "evidence": "installed",
+          "resolution": {
+            "status": "shadowed",
+            "shadowedBy": {
+              "package": 0,
+              "origin": "function",
+              "version": "1.0.0"
+            },
+            "cite": "python-package"
+          }
+        },
+        {
+          "index": 2,
+          "origin": {
+            "kind": "function",
+            "name": "function.zip"
+          },
+          "name": "lsca-fixture-npm",
+          "version": "1.1.0",
+          "type": "npm",
+          "purl": "pkg:npm/lsca-fixture-npm@1.1.0",
+          "locations": [
+            "lib/handler.js"
+          ],
+          "evidence": "inferred",
+          "method": "inlined-package-json",
+          "resolution": {
+            "status": "ambiguous",
+            "reason": "recovered from the bundled-js blind spot at lib/handler.js; load order inside it is not modelled"
+          }
+        }
+      ],
+      "findings": [
+        {
+          "id": "GHSA-fxtr-pyp1-0001",
+          "severity": "Critical",
+          "cvss": 9.8,
+          "fixVersions": [
+            "1.2.0"
+          ],
+          "fixState": "fixed",
+          "package": 0,
+          "packageName": "lsca-fixture-py",
+          "version": "1.0.0",
+          "origin": {
+            "kind": "function",
+            "name": "function.zip"
+          },
+          "resolution": "loaded",
+          "evidence": "installed"
+        },
+        {
+          "id": "GHSA-fxtr-npm1-0001",
+          "severity": "High",
+          "cvss": 9.8,
+          "fixVersions": [
+            "1.2.0"
+          ],
+          "fixState": "fixed",
+          "package": 2,
+          "packageName": "lsca-fixture-npm",
+          "version": "1.1.0",
+          "origin": {
+            "kind": "function",
+            "name": "function.zip"
+          },
+          "resolution": "ambiguous",
+          "evidence": "inferred"
+        }
+      ],
+      "blindSpots": [
+        {
+          "origin": {
+            "kind": "function",
+            "name": "function.zip"
+          },
+          "kind": "skipped-link",
+          "subKind": "symlink",
+          "path": "config",
+          "confidence": "high",
+          "signals": [
+            "not-extracted"
+          ],
+          "remediation": "Links and special files are never created, so what they point to is not scanned. Package the target as a regular file."
+        },
+        {
+          "origin": {
+            "kind": "function",
+            "name": "function.zip"
+          },
+          "kind": "bundled-js",
+          "path": "lib/handler.js",
+          "confidence": "high",
+          "signals": [
+            "minified"
+          ],
+          "recovered": [
+            {
+              "name": "lsca-fixture-npm",
+              "version": "1.1.0",
+              "ecosystem": "npm",
+              "method": "inlined-package-json"
+            }
+          ],
+          "remediation": "Bundled code hides which packages it contains. Ship the source map, scan the lockfile the bundle was built from, or mark the packages external so they are deployed in node_modules."
+        }
+      ]
+    }
