@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/anchore/clio"
@@ -74,6 +75,18 @@ func (c Config) now() time.Time {
 		return c.Now()
 	}
 	return time.Now()
+}
+
+// dirFlag is the --db-dir flag that reproduces c.Root in a suggested
+// command, or "" when c.Root is the default directory.
+func (c Config) dirFlag() string {
+	if def, err := DefaultRoot(); err == nil && filepath.Clean(def) == filepath.Clean(c.Root) {
+		return ""
+	}
+	if strings.ContainsAny(c.Root, " \t'\"$`\\") {
+		return " --db-dir '" + strings.ReplaceAll(c.Root, "'", `'\''`) + "'"
+	}
+	return " --db-dir " + c.Root
 }
 
 func (c Config) maxAge() time.Duration {
@@ -139,12 +152,14 @@ func (c Config) Open() (vulnerability.Provider, Status, error) {
 	if err != nil {
 		return nil, st, err
 	}
+	flag := c.dirFlag()
 	if !st.Installed {
-		return nil, st, ErrNoDatabase
+		return nil, st, fmt.Errorf("%w at %s; run 'lambda-sca db update%s', or 'lambda-sca db import <file>%s' on a machine without network access",
+			ErrNoDatabase, st.Path, flag, flag)
 	}
 	if st.Stale {
-		return nil, st, fmt.Errorf("%w: built %s, %s ago (maximum %s); run 'lambda-sca db update', or raise --max-db-age",
-			ErrStale, st.Built.Format(time.RFC3339), st.Age.Round(time.Hour), st.MaxAge)
+		return nil, st, fmt.Errorf("%w: built %s, %s ago (maximum %s); run 'lambda-sca db update%s', or raise --max-db-age",
+			ErrStale, st.Built.Format(time.RFC3339), st.Age.Round(time.Hour), st.MaxAge, flag)
 	}
 	cur, err := c.curator(false)
 	if err != nil {
