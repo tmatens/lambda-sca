@@ -48,8 +48,9 @@ type Resolution struct {
 	By *Copy `json:"shadowedBy,omitempty"`
 	// Candidates lists the other copies of an ambiguous package.
 	Candidates []Copy `json:"candidates,omitempty"`
-	// MergeCollision is set when two layers install the package into the
-	// same /opt directory, so the merged tree may mix files from both.
+	// MergeCollision is set on a layer copy when another layer installs the
+	// package into the same /opt directory, so the merged tree may mix
+	// files from both.
 	MergeCollision bool `json:"mergeCollision,omitempty"`
 	// Reason explains an ambiguous or not-modelled status; Cite names the
 	// rule behind a loaded or shadowed status.
@@ -175,7 +176,8 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 	}
 	idx = onPath
 
-	collision := mergeCollision(copies, idx)
+	collided := mergeCollisions(copies, idx)
+	collision := len(collided) > 0
 	// Find a copy that every documented rule places before all others.
 	for _, i := range idx {
 		ci := copies[i]
@@ -186,7 +188,7 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 		if !ok {
 			continue
 		}
-		res[i] = Resolution{Copy: ci, Status: Loaded, Cite: cite, MergeCollision: collision}
+		res[i] = Resolution{Copy: ci, Status: Loaded, Cite: cite, MergeCollision: collided[i]}
 		winner := ci
 		for _, j := range idx {
 			if j == i {
@@ -199,11 +201,11 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 			// own code; another layer package can load cj, so cj is
 			// shadowed only when no other package in the layers exists.
 			if rt.Family == runtime.NodeJS && ci.Origin.Kind == scan.FunctionOrigin && cj.Origin.Kind == scan.LayerOrigin && crowded {
-				res[j] = Resolution{Copy: cj, Status: Ambiguous, Candidates: []Copy{winner}, MergeCollision: collision,
+				res[j] = Resolution{Copy: cj, Status: Ambiguous, Candidates: []Copy{winner}, MergeCollision: collided[j],
 					Reason: "the function's copy wins for the function's own code, but other layer packages resolve require() through /opt first and may load this copy"}
 				continue
 			}
-			res[j] = Resolution{Copy: cj, Status: Shadowed, By: &winner, Cite: cite, MergeCollision: collision}
+			res[j] = Resolution{Copy: cj, Status: Shadowed, By: &winner, Cite: cite, MergeCollision: collided[j]}
 		}
 		return
 	}
@@ -218,7 +220,7 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 				others = append(others, copies[j])
 			}
 		}
-		res[i] = Resolution{Copy: copies[i], Status: Ambiguous, Candidates: others, Reason: reason, MergeCollision: collision}
+		res[i] = Resolution{Copy: copies[i], Status: Ambiguous, Candidates: others, Reason: reason, MergeCollision: collided[i]}
 	}
 }
 
@@ -268,21 +270,27 @@ func firstOverAll(rt runtime.Runtime, copies []Copy, i int, idx []int) (string, 
 	return cite, true
 }
 
-// mergeCollision reports whether two layer copies sit under the same root,
-// so they land in the same directory of /opt.
-func mergeCollision(copies []Copy, idx []int) bool {
-	seen := map[string]int{}
+// mergeCollisions returns the layer copies that share a root with another
+// layer copy: those are the copies whose files the merged /opt tree may mix.
+// A function copy, or a layer copy alone under its root, is never one.
+func mergeCollisions(copies []Copy, idx []int) map[int]bool {
+	byRoot := map[string][]int{}
 	for _, i := range idx {
 		c := copies[i]
 		if c.Origin.Kind != scan.LayerOrigin || c.Root == "" {
 			continue
 		}
-		seen[c.Root]++
-		if seen[c.Root] > 1 {
-			return true
+		byRoot[c.Root] = append(byRoot[c.Root], i)
+	}
+	out := map[int]bool{}
+	for _, same := range byRoot {
+		if len(same) > 1 {
+			for _, i := range same {
+				out[i] = true
+			}
 		}
 	}
-	return false
+	return out
 }
 
 // place finds the search root a package's metadata sits under and, for a
