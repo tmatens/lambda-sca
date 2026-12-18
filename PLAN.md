@@ -548,8 +548,8 @@ focused effort and are estimates.
 | M5 | **Resolution** | Shadowed and collision fixtures produce the expected `loaded`, `shadowed`, `ambiguous` and merge-collision labels for all three runtimes; unmodelled runtimes say so. Uses spike B's results if they exist; otherwise ships the documented rules and lists the unsettled cases in the documentation |
 | M6 | **Blind spots** | Bundled, stripped, shaded and binary fixtures are each flagged; recovered names and inferred versions carry their method; a scan with blind spots reports `complete: false`; false-positive rate on clean fixtures within the threshold set by spike A |
 | M7 | **Matching and database** | `db update`, `db import`, `db status`; findings against the test database match golden files; scan refuses to run without a database; staleness handling |
-| M8 | **Outputs and policy** | Table, JSON (versioned schema) and SARIF (validated against the 2.1.0 schema); documented exit codes; a scan with blind spots exits non-zero with its own "incomplete" code by default, with a flag to opt out; OpenVEX suppression with tests for the alias gap; optional baseline comparison if adopted |
-| M9 | **Release** | Reproducible static builds for the chosen platforms; signed artifacts, provenance and an SBOM, verified by a documented offline procedure; user documentation; `v0.1.0` tagged through a human-approved release gate |
+| M8 | **Outputs and policy** | Table, JSON (versioned schema) and SARIF (validated against the 2.1.0 schema); documented exit codes; a scan with blind spots exits non-zero with its own "incomplete" code by default, with a flag to opt out; OpenVEX suppression with tests for the alias gap |
+| M9 | **Release** | Reproducible static builds for linux and macOS on amd64 and arm64; signed artifacts, provenance and an SBOM, verified by a documented offline procedure; user documentation; `v0.1.0` tagged through a human-approved release gate |
 
 M3 comes before any cataloging so that the limits exist from the first commit
 that opens an archive. M1 gates everything after it.
@@ -712,7 +712,7 @@ merge themselves and which wait for a person is written down in M0.
 | 0013 | Findings model and JSON schema versioning | What is stable output, and how does it evolve? |
 | 0014 | SARIF mapping | How do origin, resolution and blind spots map to SARIF? |
 | 0015 | OpenVEX scope | Package-level only, or origin-scoped statements? |
-| 0016 | Exit codes and CI gating | Which outcomes fail a build; do we adopt a baseline comparison? |
+| 0016 | Exit codes and CI gating | Which outcomes fail a build; baseline comparison deferred past MVP1 |
 | 0017 | Release signing, provenance and SBOM | Which mechanisms, and how does a user verify offline? |
 | 0018 | Licence | Records Apache-2.0, and checks compatibility with everything we link |
 | 0019 | Extension seams | Where do fetchers, enrichment and other runtimes attach? |
@@ -775,15 +775,19 @@ merge themselves and which wait for a person is written down in M0.
 3. **Employer open-source clearance**, before the repository is public and
    before any release.
 4. **Licence: decided, Apache-2.0**, subject to employer clearance (item 3).
-5. **Decision (yours): platforms for v0.1.0.** Recommended: linux and macOS on
-   amd64 and arm64; Windows later, since path handling in the archive code
-   needs its own review there.
+5. **Platforms: decided**, linux and macOS on amd64 and arm64; Windows later.
 6. **Access for spike B (yours):** an AWS account in which to run the five
    tests in the research note by hand, any time before M5. Without it, M5
    ships the documented rules only ([section 5](#5-layer-and-precedence-rules)).
-7. **Automation access:** permission for whoever writes CI to push workflow
-   files, and a protected release environment with a human approval step.
-8. **Decision (yours): the kill criteria thresholds** in section 9. They are a
-   proposal; they should be agreed before the spike starts, not after.
-9. **Decision (yours): whether to adopt a baseline comparison gate** in MVP1
-   (the idea borrowed from `lasa`) or leave gating to exit codes.
+7. **Automation access:** Workflows write on the repository is granted for
+   CI and the release workflow; the protected release environment with a
+   human approval step is yours.
+8. **Kill thresholds: agreed as proposed** in section 9. If spike A misses
+   criterion 1, the project does not stop: it takes the fallback (detect
+   bundles, no name or version recovery), records the result in an ADR, and
+   continues. Criteria 2 and 3 still stop work for a decision.
+9. **Baseline comparison gate: after MVP1.** MVP1 gates on severity and
+   blind spots, with OpenVEX for suppressions.
+10. **Release tagging is yours.** The release workflow is built and
+    snapshot-tested; you push the signed `v0.1.0` tag and approve the release
+    environment.
