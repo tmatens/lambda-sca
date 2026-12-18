@@ -14,7 +14,7 @@ import (
 )
 
 // TestCorpus runs the detectors over a corpus built by
-// spike/blindspots/corpus/build.sh (or its successor), through the real
+// eval/corpus/build.sh, through the real
 // extraction path. It is skipped unless LAMBDA_SCA_CORPUS names the corpus
 // directory; the scheduled corpus job sets it.
 func TestCorpus(t *testing.T) {
@@ -39,6 +39,9 @@ func TestCorpus(t *testing.T) {
 		}
 		if err := json.Unmarshal(b, &meta); err != nil {
 			t.Fatal(err)
+		}
+		if meta.Kind == "layered" {
+			continue // resolution cases, measured by eval/differential
 		}
 		findings := detectArtifact(t, filepath.Join(filepath.Dir(mf), "artifact.zip"))
 		kinds := map[string]bool{}

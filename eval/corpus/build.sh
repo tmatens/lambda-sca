@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Builds the spike A part 2 corpus (PLAN.md section 9): Lambda artifacts
-# produced by real, pinned toolchains, each with its ground truth.
+# Builds the evaluation corpus (first built for spike A, PLAN.md section 9):
+# Lambda artifacts produced by real, pinned toolchains, each with its ground
+# truth.
 #
-# Usage: build.sh <out-dir> [js|python|binaries|java|all]
+# Usage: build.sh <out-dir> [js|holdout|python|binaries|java|layered|all]
 #
 # Every case is written to <out-dir>/<case>/ as artifact.zip and meta.json:
 #   {"name": ..., "kind": "clean|bundled-js|stripped-python|shaded-jar|opaque-binary",
 #    "truth": [{"name","version","ecosystem"}], "note": ...}
+# Layered cases add layerN.zip files, "layers", "runtime" and "expect": the
+# resolution status each package copy must get.
 # The java part needs Maven and the binaries part needs Rust; CI has both.
 set -euo pipefail
 
@@ -449,12 +452,81 @@ PY
   done
 }
 
+# layered builds a function and layers with the same package in several
+# places, so resolution is measured on real artifacts.
+build_layered() {
+  local d stage
+  pyinstall() { # <requirements> <target>
+    uv pip install --quiet --require-hashes --no-deps --target "$2" \
+      --python-platform x86_64-manylinux2014 --python-version 3.12 --only-binary :all: -r "$1"
+  }
+  # layered <case> <runtime> <expect-json> <note>; function in $WORK/<case>/fn,
+  # layers in $WORK/<case>/layer1, layer2, ...
+  layered() {
+    local c=$1 out=$OUT/$1 n=0 layers=()
+    mkdir -p "$out"
+    zipdir "$WORK/$c/fn" "$out/artifact.zip"
+    for l in "$WORK/$c"/layer*; do
+      n=$((n + 1)); zipdir "$l" "$out/layer$n.zip"; layers+=("\"layer$n.zip\"")
+    done
+    python3 -I - "$out/meta.json" "$c" "$2" "$3" "$4" "[$(IFS=,; echo "${layers[*]}")]" <<'PY'
+import json, sys
+out, name, runtime, expect, note, layers = sys.argv[1:7]
+json.dump({"name": name, "kind": "layered", "runtime": runtime, "layers": json.loads(layers),
+           "expect": json.loads(expect), "truth": [], "note": note}, open(out, "w"), indent=2)
+PY
+    echo "built $c (layered)"
+  }
+
+  d=$WORK/layered-python-function-wins; rm -rf "$d"; mkdir -p "$d/fn" "$d/layer1/python"
+  pyinstall "$HERE/app-python/urllib3-old.txt" "$d/fn"
+  pyinstall "$HERE/app-python/urllib3-new.txt" "$d/layer1/python"
+  layered layered-python-function-wins python3.12 \
+    '[{"name":"urllib3","version":"1.26.18","status":"loaded"},{"name":"urllib3","version":"2.2.2","status":"shadowed"}]' \
+    "vulnerable copy in the function wins over a fixed one in a layer"
+
+  d=$WORK/layered-python-vulnerable-shadowed; rm -rf "$d"; mkdir -p "$d/fn" "$d/layer1/python/lib/python3.12/site-packages"
+  pyinstall "$HERE/app-python/urllib3-new.txt" "$d/fn"
+  pyinstall "$HERE/app-python/urllib3-old.txt" "$d/layer1/python/lib/python3.12/site-packages"
+  layered layered-python-vulnerable-shadowed python3.12 \
+    '[{"name":"urllib3","version":"2.2.2","status":"loaded"},{"name":"urllib3","version":"1.26.18","status":"shadowed"}]' \
+    "vulnerable copy in a layer is shadowed by a fixed one in the function"
+
+  d=$WORK/layered-python-two-layers; rm -rf "$d"; mkdir -p "$d/fn" "$d/layer1/python" "$d/layer2/python"
+  cp "$HERE/app-python/lambda_function.py" "$d/fn/"
+  pyinstall "$HERE/app-python/urllib3-old.txt" "$d/layer1/python"
+  pyinstall "$HERE/app-python/urllib3-new.txt" "$d/layer2/python"
+  layered layered-python-two-layers python3.12 \
+    '[{"name":"urllib3","version":"1.26.18","status":"ambiguous"},{"name":"urllib3","version":"2.2.2","status":"ambiguous"}]' \
+    "two layers install the same package into python/: merge collision"
+
+  d=$WORK/layered-node; rm -rf "$d"; mkdir -p "$d/fn" "$d/layer1/nodejs"
+  (cd "$d/fn" && npm install --no-audit --no-fund --silent --no-package-lock semver@7.5.4 >/dev/null)
+  (cd "$d/layer1/nodejs" && npm install --no-audit --no-fund --silent --no-package-lock semver@7.5.1 >/dev/null)
+  printf 'exports.handler = async () => require("semver").valid("1.0.0");\n' >"$d/fn/index.js"
+  layered layered-node nodejs22.x \
+    '[{"name":"semver","version":"7.5.4","status":"loaded"},{"name":"semver","version":"7.5.1","status":"shadowed"}]' \
+    "vulnerable semver in a layer, fixed one in the function"
+
+  if command -v mvn >/dev/null; then
+    d=$WORK/layered-java; rm -rf "$d"; mkdir -p "$d/fn/lib" "$d/layer1/java/lib"
+    mvn -q -B dependency:copy -Dartifact=com.google.guava:guava:31.1-jre -DoutputDirectory="$d/fn/lib"
+    mvn -q -B dependency:copy -Dartifact=com.google.guava:guava:32.1.3-jre -DoutputDirectory="$d/layer1/java/lib"
+    layered layered-java java21 \
+      '[{"name":"guava","version":"31.1-jre","status":"ambiguous"},{"name":"guava","version":"32.1.3-jre","status":"ambiguous"}]' \
+      "guava in the function and in a layer: order not documented"
+  else
+    echo "skip layered-java: mvn not installed"
+  fi
+}
+
 case $PART in
   js) build_js ;;
   holdout) build_holdout ;;
   python) build_python ;;
   binaries) build_binaries ;;
   java) build_java ;;
-  all) build_js; build_holdout; build_python; build_binaries; build_java ;;
+  layered) build_layered ;;
+  all) build_js; build_holdout; build_python; build_binaries; build_java; build_layered ;;
   *) echo "unknown part $PART" >&2; exit 2 ;;
 esac

@@ -136,6 +136,19 @@ func TestPython(t *testing.T) {
 			"app/models.py":      file("class Order: pass\n"),
 			"LICENSE":            file("Proprietary.\n"),
 		}, ""},
+		{"metadata without RECORD owns matching packages (Datadog layer layout)", fstest.MapFS{
+			"python/wrapt-1.17.2.dist-info/METADATA":                        file("Name: wrapt\n"),
+			"python/wrapt/__init__.pyc":                                     file("x"),
+			"python/wrapt/_wrappers.cpython-312-x86_64-linux-gnu.so":        file("\x7fELF"),
+			"python/ddtrace_internal-0.2.0.dist-info/METADATA":              file("Name: ddtrace-internal\n"),
+			"python/_ddtrace_internal/core.cpython-312-x86_64-linux-gnu.so": file("\x7fELF"),
+			"python/opentelemetry_api-1.30.0.dist-info/METADATA":            file("Name: opentelemetry-api\n"),
+			"python/opentelemetry/trace/__init__.pyc":                       file("x"),
+		}, ""},
+		{"bytecode-only package without metadata", fstest.MapFS{
+			"python/requests/__init__.pyc": file("x"),
+			"python/requests/api.pyc":      file("x"),
+		}, "stripped-python:python/requests/:high requests@"},
 		{"first-party shared code in a layer", fstest.MapFS{
 			"python/acme_common/__init__.py":     file(`__version__ = "1.4.0"`),
 			"python/acme_common/aws/__init__.py": file(""),

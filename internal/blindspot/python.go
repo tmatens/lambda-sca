@@ -87,10 +87,11 @@ func detectPython(idx *fileIndex) ([]Finding, error) {
 			}
 			top, sub, nested := strings.Cut(rest, "/")
 			switch {
-			case !nested && strings.HasSuffix(top, ".py"):
+			case !nested && (strings.HasSuffix(top, ".py") || strings.HasSuffix(top, ".pyc")):
 				pkgs[top] = append(pkgs[top], p) // single-file module, six.py
 			case nested && !strings.Contains(top, ".") && top != "bin" && top != "node_modules" && top != "__pycache__":
-				if strings.HasSuffix(sub, ".py") || reExtABI.MatchString(sub) {
+				// Some published layers ship bytecode only (.pyc, no .py).
+				if strings.HasSuffix(sub, ".py") || strings.HasSuffix(sub, ".pyc") || reExtABI.MatchString(sub) {
 					pkgs[top] = append(pkgs[top], p)
 				}
 			}
@@ -127,7 +128,7 @@ func anyOwned(idx *fileIndex, members []string) bool {
 // most third-party packages from first-party code; small pure-Python
 // packages need the name list.
 func classifyPython(idx *fileIndex, prefix, top string, members []string) (Finding, bool, error) {
-	module := strings.TrimSuffix(top, ".py")
+	module := strings.TrimSuffix(strings.TrimSuffix(top, ".pyc"), ".py")
 	isFile := module != top
 	f := Finding{Kind: StrippedPython, Path: prefix + top, Remediation: pythonRemediation}
 	if !isFile {

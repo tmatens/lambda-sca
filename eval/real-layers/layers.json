@@ -1,0 +1,37 @@
+{
+  "comment": "Public Lambda layers published as GitHub release assets, pinned by checksum. Scanned weekly by evaluate.yml. Update by hand: a new version changes the results.",
+  "layers": [
+    {
+      "project": "aws/aws-sdk-pandas",
+      "release": "3.19.0",
+      "file": "awswrangler-layer-3.19.0-py3.12.zip",
+      "url": "https://github.com/aws/aws-sdk-pandas/releases/download/3.19.0/awswrangler-layer-3.19.0-py3.12.zip",
+      "sha256": "7edf53542221fabcee4aa72488b9b0f9bcc8c59e0a90227fe8e0dbe120a6f472",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "DataDog/datadog-lambda-python",
+      "release": "v8.131.0",
+      "file": "datadog_lambda_py-amd64-3.12.zip",
+      "url": "https://github.com/DataDog/datadog-lambda-python/releases/download/v8.131.0/datadog_lambda_py-amd64-3.12.zip",
+      "sha256": "62269027c3838f1cc5e3610f66492af3f6a6aaeef7bc1b4d6446f2ab9ae6053b",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "getsentry/sentry-python",
+      "release": "3.1.0",
+      "file": "sentry-python-serverless-3.1.0.zip",
+      "url": "https://github.com/getsentry/sentry-python/releases/download/3.1.0/sentry-python-serverless-3.1.0.zip",
+      "sha256": "999502f41ed28c347e3ed1d876e57da39be5379150560e74c4b4a2770c279b87",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-collector/0.25.0",
+      "file": "opentelemetry-collector-layer-amd64.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-collector/0.25.0/opentelemetry-collector-layer-amd64.zip",
+      "sha256": "a622e17b6daceca1ee7d23ec6001f62440f399596d129bed5f87c68892befe3d",
+      "runtime": "python3.12"
+    }
+  ]
+}
