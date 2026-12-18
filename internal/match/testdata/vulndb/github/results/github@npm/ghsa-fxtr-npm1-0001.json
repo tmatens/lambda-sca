@@ -1,0 +1,53 @@
+{
+  "identifier": "github:npm/ghsa-fxtr-npm1-0001",
+  "item": {
+    "Advisory": {
+      "CVE": [],
+      "CVSS": {
+        "base_metrics": {
+          "base_score": 8.1,
+          "base_severity": "High",
+          "exploitability_score": 1.0,
+          "impact_score": 1.0
+        },
+        "status": "N/A",
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "version": "3.1"
+      },
+      "Classification": "GENERAL",
+      "FixedIn": [
+        {
+          "available": {
+            "date": "2026-01-01",
+            "kind": "first-observed"
+          },
+          "ecosystem": "npm",
+          "identifier": "1.2.0",
+          "name": "lsca-fixture-npm",
+          "namespace": "github:npm",
+          "range": ">= 1.0.0 < 1.2.0"
+        }
+      ],
+      "Metadata": {
+        "CVE": []
+      },
+      "Severity": "High",
+      "Summary": "Fixture vulnerability in lsca-fixture-npm",
+      "cvss_severities": [
+        {
+          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "version": "3.1"
+        }
+      ],
+      "ghsaId": "GHSA-fxtr-npm1-0001",
+      "namespace": "github:npm",
+      "published": "2026-01-01T00:00:00Z",
+      "references": [],
+      "updated": "2026-01-01T00:00:00Z",
+      "url": "https://github.com/advisories/GHSA-fxtr-npm1-0001",
+      "withdrawn": null
+    },
+    "Vulnerability": {}
+  },
+  "schema": "https://raw.githubusercontent.com/anchore/vunnel/main/schema/vulnerability/github-security-advisory/schema-1.0.3.json"
+}

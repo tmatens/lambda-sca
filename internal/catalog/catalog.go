@@ -20,6 +20,9 @@ const (
 	// Declared means only a manifest or lockfile names it, so it may not be
 	// present.
 	Declared Evidence = "declared"
+	// Inferred means it was recovered from a blind spot by a heuristic, and
+	// findings for it are labelled so (ADR-0010).
+	Inferred Evidence = "inferred"
 )
 
 // Package is one cataloged package.
