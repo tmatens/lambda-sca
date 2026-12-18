@@ -9,11 +9,11 @@
 #    "truth": [{"name","version","ecosystem"}], "note": ...}
 # The java part needs Maven and the binaries part needs Rust; CI has both.
 set -euo pipefail
-cd "$(dirname "$0")"
 
 OUT=$(realpath -m "${1:?usage: build.sh <out-dir> [part]}")
 PART=${2:-all}
 HERE=$(cd "$(dirname "$0")" && pwd)
+cd "$HERE" # esbuild metafile paths are relative to the working directory
 TOOLS=$HERE/tools/node_modules/.bin
 WORK=$OUT/.work
 mkdir -p "$OUT" "$WORK"
