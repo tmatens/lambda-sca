@@ -349,9 +349,8 @@ PY
   stage=$WORK/stripped-python-partial; rm -rf "$stage"; mkdir -p "$stage"
   cp -r "$site/." "$stage/"; cp "$HERE/app-python/lambda_function.py" "$stage/"
   rm -rf "$stage"/PyYAML-*.dist-info "$stage"/pyyaml-*.dist-info
-  python3 -I -c 'import json,sys; print(json.dumps([p for p in json.load(open(sys.argv[1])) if p["name"].lower()=="pyyaml"]))' \
-    "$WORK/py-truth.json" >"$WORK/py-partial-truth.json"
-  finish stripped-python-partial "$stage" stripped-python "$WORK/py-partial-truth.json" "PyYAML metadata removed only"
+  # Truth is every installed package: the intact ones are really present.
+  finish stripped-python-partial "$stage" stripped-python "$WORK/py-truth.json" "PyYAML metadata removed only"
 }
 
 build_binaries() {
@@ -367,7 +366,9 @@ func main() { fmt.Println("bootstrap") }
 GO
   printf 'module example.com/bootstrap\n\ngo 1.24\n' >"$WORK/gobin/go.mod"
   (cd "$WORK/gobin" && CGO_ENABLED=0 go build -trimpath -o "$stage/bootstrap" .)
-  finish clean-go-bootstrap "$stage" clean - "Go binary with build info"
+  # The binary contains the Go standard library it was built with.
+  printf '[{"name":"stdlib","version":"%s","ecosystem":"golang"}]' "$(go env GOVERSION | sed 's/^go//')" >"$WORK/go-truth.json"
+  finish clean-go-bootstrap "$stage" clean "$WORK/go-truth.json" "Go binary with build info"
 
   # --- PyInstaller one-file binary. Needs objdump (binutils); CI has it.
   if command -v objdump >/dev/null; then

@@ -213,11 +213,15 @@ func TestBinaries(t *testing.T) {
 
 func TestExtractionFindings(t *testing.T) {
 	m := &archive.Manifest{
-		Skipped: []archive.Skipped{{Path: "python/link", Kind: archive.SkipSymlink}},
-		Nested:  []archive.Nested{{Path: "lib/bad.jar", Format: "zip", Problem: "not a readable ZIP archive"}},
+		Skipped: []archive.Skipped{
+			{Path: "python/link", Kind: archive.SkipSymlink},
+			{Path: "tz.tar.gz!/a", Kind: archive.SkipHardlink},
+			{Path: "tz.tar.gz!/b", Kind: archive.SkipHardlink},
+		},
+		Nested: []archive.Nested{{Path: "lib/bad.jar", Format: "zip", Problem: "not a readable ZIP archive"}},
 	}
 	got := summary(detect(t, fstest.MapFS{}, m))
-	want := "unreadable-archive:lib/bad.jar:high | skipped-link:python/link:high"
+	want := "unreadable-archive:lib/bad.jar:high | skipped-link:python/link:high | skipped-link:tz.tar.gz:possible"
 	if got != want {
 		t.Errorf("\ngot  %s\nwant %s", got, want)
 	}

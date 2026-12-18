@@ -10,8 +10,10 @@ package blindspot
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"sort"
+	"strings"
 
 	"github.com/tmatens/lambda-sca/internal/archive"
 )
@@ -102,11 +104,27 @@ func extractionFindings(m *archive.Manifest) []Finding {
 		return nil
 	}
 	var out []Finding
+	// Links inside a nested archive are summarised per archive at
+	// "possible" confidence: the cataloger does not open tarballs, so they
+	// hide nothing it would read, and one tarball can hold hundreds (the
+	// time zone data in python-dateutil does).
+	nested := map[string]int{}
 	for _, s := range m.Skipped {
+		if outer, _, ok := strings.Cut(s.Path, "!/"); ok {
+			nested[outer]++
+			continue
+		}
 		out = append(out, Finding{
 			Kind: SkippedLink, SubKind: string(s.Kind), Path: s.Path, Confidence: High,
 			Signals:     []string{"not-extracted"},
 			Remediation: "Links and special files are never created, so what they point to is not scanned. Package the target as a regular file.",
+		})
+	}
+	for outer, n := range nested {
+		out = append(out, Finding{
+			Kind: SkippedLink, SubKind: "inside-nested-archive", Path: outer, Confidence: Possible,
+			Signals:     []string{fmt.Sprintf("%d link(s) inside the archive were not followed", n)},
+			Remediation: "Links inside a nested archive are not followed. If the archive's content is loaded at run time, ship it unpacked.",
 		})
 	}
 	for _, n := range m.Nested {
