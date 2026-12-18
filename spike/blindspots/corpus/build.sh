@@ -415,11 +415,15 @@ PY
   finish clean-java-layer "$stage" clean "$WORK/java-truth.json" "layer, java/lib"
 
   # --- shaded jars: each profile is a different shade configuration.
+  # shade-default keeps every dependency's pom.properties, so a cataloger
+  # sees all of them: it is not a blind spot, and is labelled clean.
+  local kind
   for profile in shade-default shade-relocate shade-strip-meta; do
     stage=$WORK/$profile; rm -rf "$stage"; mkdir -p "$stage"
     (cd "$j" && mvn -q -B clean package -DskipTests -P "$profile")
     cp "$j/target/lsca-corpus-java-1.0.0.jar" "$stage/function.jar"
-    finish "shaded-java-$profile" "$stage" shaded-jar "$WORK/java-truth.json" "maven-shade profile $profile"
+    kind=shaded-jar; [ "$profile" = shade-default ] && kind=clean
+    finish "shaded-java-$profile" "$stage" "$kind" "$WORK/java-truth.json" "maven-shade profile $profile"
   done
 }
 

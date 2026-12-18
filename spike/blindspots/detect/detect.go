@@ -7,6 +7,7 @@ package detect
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"path"
 	"regexp"
@@ -434,7 +435,9 @@ func classifyPython(files Files, dir string, members []string) (Finding, bool) {
 
 // --- Java jars ---
 
-var reRelocated = regexp.MustCompile(`/(shaded|repackaged|relocated|vendor|thirdparty|third_party)/`)
+// Package segments shading tools and conventions use for relocated code.
+// "thirdparty" is not one: Guava ships its own com.google.thirdparty.
+var reRelocated = regexp.MustCompile(`/(shaded|repackaged|relocated)/`)
 
 func detectJars(files Files) []Finding {
 	var out []Finding
@@ -456,29 +459,15 @@ func detectJars(files Files) []Finding {
 
 func analyseJar(p string, entries map[string][]byte) (Finding, bool) {
 	f := Finding{Kind: ShadedJar, Path: p}
-	var groups []string
-	for e, body := range entries {
+	descriptors := 0
+	for e := range entries {
 		if strings.HasPrefix(e, "META-INF/maven/") && strings.HasSuffix(e, "/pom.properties") {
-			for _, line := range strings.Split(string(body), "\n") {
-				if g, ok := strings.CutPrefix(strings.TrimSpace(line), "groupId="); ok {
-					groups = append(groups, strings.ReplaceAll(g, ".", "/")+"/")
-				}
-			}
+			descriptors++
 		}
 	}
 	roots := map[string]int{}
 	for e := range entries {
-		if !strings.HasSuffix(e, ".class") || strings.HasPrefix(e, "META-INF/") {
-			continue
-		}
-		accounted := false
-		for _, g := range groups {
-			if strings.HasPrefix(e, g) {
-				accounted = true
-				break
-			}
-		}
-		if accounted {
+		if !strings.HasSuffix(e, ".class") || strings.HasPrefix(e, "META-INF/") || path.Base(e) == "module-info.class" {
 			continue
 		}
 		if reRelocated.MatchString("/" + e) {
@@ -490,17 +479,20 @@ func analyseJar(p string, entries map[string][]byte) (Finding, bool) {
 		}
 	}
 	var names []string
-	for r, n := range roots {
-		if n >= 3 {
-			names = append(names, r)
-		}
+	for r := range roots {
+		names = append(names, r)
 	}
 	sort.Strings(names)
-	if len(names) >= 2 {
-		f.Signals = appendUnique(f.Signals, "unaccounted-package-roots")
+	// A library jar has one or two top-level package roots. Several roots
+	// with fewer Maven descriptors than roots means classes were merged in
+	// without the metadata a cataloger needs.
+	if len(names) >= 3 && descriptors < len(names) {
+		f.Signals = appendUnique(f.Signals, "merged-without-descriptors")
 	}
-	for _, n := range names {
-		f.Recovered = append(f.Recovered, Recovered{Name: n, Method: "package-prefix"})
+	if len(f.Signals) > 0 {
+		for _, n := range names {
+			f.Recovered = append(f.Recovered, Recovered{Name: n, Method: "package-prefix"})
+		}
 	}
 	return f, len(f.Signals) > 0
 }
@@ -571,8 +563,13 @@ func isNative(b []byte) bool {
 	switch {
 	case bytes.HasPrefix(b, []byte("\x7fELF")):
 		return true
-	case bytes.HasPrefix(b, []byte{0xcf, 0xfa, 0xed, 0xfe}), bytes.HasPrefix(b, []byte{0xca, 0xfe, 0xba, 0xbe}):
+	case bytes.HasPrefix(b, []byte{0xcf, 0xfa, 0xed, 0xfe}):
 		return true
+	case bytes.HasPrefix(b, []byte{0xca, 0xfe, 0xba, 0xbe}) && len(b) >= 8:
+		// Mach-O fat binaries and Java class files share this magic. A fat
+		// binary follows it with a small architecture count; a class file
+		// with its version, whose major number is at least 45.
+		return binary.BigEndian.Uint32(b[4:8]) < 45
 	}
 	return false
 }
