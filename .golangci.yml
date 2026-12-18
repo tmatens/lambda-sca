@@ -1,0 +1,24 @@
+# golangci-lint configuration. CI pins the golangci-lint version in
+# .github/workflows/ci.yml; run the same version locally before pushing.
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    # lambda-sca parses untrusted archives, so the security linter is on from
+    # the first commit rather than added later.
+    - gosec
+    - errorlint
+    - misspell
+  settings:
+    errcheck:
+      # Writes of user-facing text to stdout and stderr are fire-and-forget:
+      # if the terminal is gone there is nothing useful to do with the error.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+
+formatters:
+  enable:
+    - gofmt
