@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/tmatens/lambda-sca/internal/archive"
+	"github.com/tmatens/lambda-sca/internal/blindspot"
 	"github.com/tmatens/lambda-sca/internal/catalog"
 	"github.com/tmatens/lambda-sca/internal/fixturegen"
 	"github.com/tmatens/lambda-sca/internal/input"
@@ -68,6 +69,9 @@ func TestInventorize(t *testing.T) {
 	}
 	if len(fn.Skipped) != 1 || fn.Skipped[0].Kind != archive.SkipSymlink {
 		t.Errorf("skipped = %+v", fn.Skipped)
+	}
+	if len(fn.BlindSpots) != 1 || fn.BlindSpots[0].Kind != blindspot.SkippedLink || fn.BlindSpots[0].Path != "link" {
+		t.Errorf("blind spots = %+v", fn.BlindSpots)
 	}
 	layer := inv.Origins[1]
 	if layer.Origin.Kind != LayerOrigin || layer.Origin.Name != "deps" || layer.Packages[0].Locations[0] != "python/PKG-a-1.0" {

@@ -15,3 +15,7 @@ All notable changes are recorded here. The format follows
   runtime identifier, search roots and documented precedence rules for Python,
   Node.js and Java, each with its citation (ADR-0008).
 - `lambda-sca runtimes` lists accepted runtime identifiers.
+- Blind-spot detection (`internal/blindspot`, ADR-0009): bundled JavaScript,
+  Python without metadata, shaded jars, opaque binaries, skipped links and
+  unreadable archives, each with a confidence, the signals that fired, any
+  packages recovered, and a remediation hint.

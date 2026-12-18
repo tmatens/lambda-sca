@@ -3,8 +3,10 @@ package scan
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/tmatens/lambda-sca/internal/archive"
+	"github.com/tmatens/lambda-sca/internal/blindspot"
 	"github.com/tmatens/lambda-sca/internal/catalog"
 	"github.com/tmatens/lambda-sca/internal/input"
 	"github.com/tmatens/lambda-sca/internal/runtime"
@@ -44,6 +46,8 @@ type OriginContent struct {
 	Nested   []archive.Nested  `json:"nested,omitempty"`
 	// CaseCollisions are paths that differ only in case.
 	CaseCollisions [][]string `json:"caseCollisions,omitempty"`
+	// BlindSpots are contents the cataloger cannot see into.
+	BlindSpots []blindspot.Finding `json:"blindSpots,omitempty"`
 }
 
 // Inventorize extracts every origin of set and catalogs each one on its own.
@@ -79,7 +83,12 @@ func Inventorize(ctx context.Context, set input.ArtifactSet, limits archive.Limi
 			return nil, fmt.Errorf("%s: cataloging: %w", o.Origin, err)
 		}
 		catalog.Sort(pkgs)
+		spots, err := blindspot.Detect(ctx, blindspot.Input{FS: os.DirFS(o.Dir), Manifest: o.Manifest})
+		if err != nil {
+			return nil, fmt.Errorf("%s: blind-spot detection: %w", o.Origin, err)
+		}
 		inv.Origins = append(inv.Origins, OriginContent{
+			BlindSpots:     spots,
 			Origin:         o.Origin,
 			Packages:       pkgs,
 			Files:          len(o.Manifest.Files),

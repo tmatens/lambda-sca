@@ -1,0 +1,60 @@
+# 0009. Blind-spot taxonomy and semantics
+
+- Status: accepted
+- Date: 2026-12-18
+
+## Context
+
+A scanner that finds no vulnerabilities in a bundled or stripped artifact is
+not reporting a clean artifact; it is reporting that it saw nothing. Spike A
+measured that every bundled artifact built with common Lambda toolchains,
+including CDK-style and SAM-style defaults, carries no package metadata at all
+(docs/spikes/2026-12-18-spike-a.md). The maintainer decided that blind spots
+fail the scan by default.
+
+## Decision
+
+Kinds of blind spot:
+
+| Kind | Meaning |
+|---|---|
+| `bundled-js` | JavaScript produced by a bundler or minifier, outside `node_modules` |
+| `stripped-python` | Third-party Python code with no `dist-info` metadata |
+| `shaded-jar` | A jar whose classes were merged or relocated without the Maven descriptors that identify them |
+| `opaque-binary` | A native executable or library with no metadata a cataloger reads (PyInstaller, Node single-executable, Rust without cargo-auditable, shared libraries) |
+| `skipped-link` | A symlink, hard link or special file that extraction refused to create |
+| `unreadable-archive` | A nested archive that could not be read |
+
+Each finding has a confidence:
+
+- **high**: a signal that does not occur in hand-written code (a bundler
+  runtime marker, `node_modules` paths, minification, a known PyPI import
+  name, an extension module, relocated packages);
+- **possible**: a signal that also fires on hand-written code. Today that is
+  only a JavaScript file of 150 KB or more that is mostly code.
+
+Semantics:
+
+- A scan with any **high** finding reports `complete: false` and exits with
+  the "incomplete" exit code (ADR-0016), unless the user opts out with a flag.
+- **possible** findings are reported but do not make the scan incomplete,
+  unless the user asks for that by flag.
+- A finding can be suppressed per path, so a reviewed false positive does not
+  fail every build.
+- Every finding carries a remediation hint: how to make the content visible
+  (ship the source map, keep `dist-info`, keep `META-INF/maven`, build with
+  cargo-auditable).
+- Packages recovered from a blind spot are matched and labelled inferred
+  (ADR-0010).
+
+## Consequences
+
+- Most Node.js functions built with a bundler fail by default until the user
+  ships a source map, scans the lockfile, or suppresses the finding. That is
+  the point, and the README says so up front.
+- The detectors are heuristics. The corpus that measures them
+  (`spike/blindspots/corpus`, moving to a scheduled job) must grow from user
+  reports: a false positive becomes a clean corpus case.
+- Small pure-Python packages missing from the curated import-name list are
+  not detected. The list is data with an update path
+  (`internal/blindspot/data/README.md`).
