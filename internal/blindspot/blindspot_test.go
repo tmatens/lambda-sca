@@ -1,0 +1,224 @@
+package blindspot
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/tmatens/lambda-sca/internal/archive"
+)
+
+func detect(t *testing.T, files fstest.MapFS, m *archive.Manifest) []Finding {
+	t.Helper()
+	if m != nil {
+		for p, f := range files {
+			m.Files = append(m.Files, archive.File{Path: p, Size: int64(len(f.Data))})
+		}
+	}
+	out, err := Detect(context.Background(), Input{FS: files, Manifest: m})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func file(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+
+func summary(fs []Finding) string {
+	var parts []string
+	for _, f := range fs {
+		s := fmt.Sprintf("%s:%s:%s", f.Kind, f.Path, f.Confidence)
+		for _, r := range f.Recovered {
+			s += fmt.Sprintf(" %s@%s", r.Name, r.Version)
+		}
+		parts = append(parts, s)
+	}
+	return strings.Join(parts, " | ")
+}
+
+// minifiedBundle is a single long line, as minifiers emit.
+func minifiedBundle(extra string) string {
+	var b strings.Builder
+	b.WriteString(extra)
+	for i := 0; b.Len() < 30<<10; i++ {
+		fmt.Fprintf(&b, "var a%d=function(e){return e+%d};", i, i)
+	}
+	return b.String()
+}
+
+func TestJavaScript(t *testing.T) {
+	tests := []struct {
+		name  string
+		files fstest.MapFS
+		want  string
+	}{
+		{"handler only", fstest.MapFS{"index.mjs": file("export const handler = async () => 1;\n")}, ""},
+		{"installed node_modules, including a package's own minified dist", fstest.MapFS{
+			"index.js":                             file(`const axios = require("axios");`),
+			"node_modules/axios/package.json":      file(`{"name":"axios","version":"1.6.0"}`),
+			"node_modules/axios/dist/axios.min.js": file(minifiedBundle("")),
+		}, ""},
+		{"esbuild unminified with paths", fstest.MapFS{
+			"index.js": file("var require_x = __commonJS({\n  // node_modules/lodash/lodash.js\n});\n// node_modules/axios/lib/axios.js\n"),
+		}, "bundled-js:index.js:high axios@ lodash@"},
+		{"pnpm paths carry versions", fstest.MapFS{
+			"index.js": file("// node_modules/.pnpm/axios@1.6.0/node_modules/axios/lib/axios.js\n__commonJS(\n"),
+		}, "bundled-js:index.js:high axios@1.6.0"},
+		{"minified with no markers", fstest.MapFS{"index.mjs": file(minifiedBundle(""))}, "bundled-js:index.mjs:high"},
+		{"conflicting banner versions keep none", fstest.MapFS{
+			"index.js": file("/*! lodash 3.0.3 */\n/*! lodash 4.0.1 */\n__commonJS(\n"),
+		}, "bundled-js:index.js:high lodash@"},
+		{"inlined package.json", fstest.MapFS{
+			"index.js": file(minifiedBundle(`var p={name:"zod",version:"3.22.2"};`)),
+		}, "bundled-js:index.js:high zod@3.22.2"},
+		{"source map next to the bundle", fstest.MapFS{
+			"index.js":     file(minifiedBundle("") + "\n//# sourceMappingURL=index.js.map\n"),
+			"index.js.map": file(`{"version":3,"sources":["../node_modules/semver/index.js","../src/handler.js"]}`),
+		}, "bundled-js:index.js:high semver@"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := summary(detect(t, tt.files, nil)); got != tt.want {
+				t.Errorf("\ngot  %s\nwant %s", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLargeHandWrittenFileIsOnlyPossible(t *testing.T) {
+	var b strings.Builder
+	for i := 0; b.Len() < 200<<10; i++ {
+		fmt.Fprintf(&b, "function rule%d(o) {\n  return o.total > %d;\n}\n", i, i)
+	}
+	got := detect(t, fstest.MapFS{"index.js": file(b.String())}, nil)
+	if len(got) != 1 || got[0].Confidence != Possible {
+		t.Errorf("got %s, want one possible bundle", summary(got))
+	}
+}
+
+func TestPython(t *testing.T) {
+	tests := []struct {
+		name  string
+		files fstest.MapFS
+		want  string
+	}{
+		{"installed with metadata", fstest.MapFS{
+			"lambda_function.py":                 file("import requests\n"),
+			"requests/__init__.py":               file(""),
+			"requests/__version__.py":            file(`__version__ = "2.31.0"`),
+			"requests-2.31.0.dist-info/METADATA": file("Name: requests\n"),
+			"requests-2.31.0.dist-info/RECORD":   file("requests/__init__.py,,\nrequests/__version__.py,,\n"),
+		}, ""},
+		{"stripped, known name, version file", fstest.MapFS{
+			"lambda_function.py":      file("import requests\n"),
+			"requests/__init__.py":    file(""),
+			"requests/__version__.py": file(`__version__ = "2.31.0"`),
+		}, "stripped-python:requests/:high requests@2.31.0"},
+		{"stripped single-file module", fstest.MapFS{"six.py": file(`__version__ = "1.16.0"`)}, "stripped-python:six.py:high six@1.16.0"},
+		{"import name maps to distribution", fstest.MapFS{
+			"python/yaml/__init__.py": file(`__version__ = '6.0.1'`),
+		}, "stripped-python:python/yaml/:high PyYAML@6.0.1"},
+		{"unknown name with an extension module", fstest.MapFS{
+			"python/lib/python3.12/site-packages/fastthing/__init__.py":                           file(""),
+			"python/lib/python3.12/site-packages/fastthing/_core.cpython-312-x86_64-linux-gnu.so": file("\x7fELF"),
+		}, "stripped-python:python/lib/python3.12/site-packages/fastthing/:high fastthing@"},
+		{"first-party package with __version__ and a LICENSE", fstest.MapFS{
+			"lambda_function.py": file("from app import x\n"),
+			"app/__init__.py":    file(`__version__ = "2.3.1"`),
+			"app/models.py":      file("class Order: pass\n"),
+			"LICENSE":            file("Proprietary.\n"),
+		}, ""},
+		{"first-party shared code in a layer", fstest.MapFS{
+			"python/acme_common/__init__.py":     file(`__version__ = "1.4.0"`),
+			"python/acme_common/aws/__init__.py": file(""),
+			"python/acme_common/retry.py":        file("def retry(): pass\n"),
+		}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := summary(detect(t, tt.files, nil)); got != tt.want {
+				t.Errorf("\ngot  %s\nwant %s", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestJars(t *testing.T) {
+	nested := func(names ...string) *archive.Manifest {
+		return &archive.Manifest{Nested: []archive.Nested{{Path: "lib/x.jar", Format: "zip", Depth: 1, Entries: len(names), Names: names}}}
+	}
+	tests := []struct {
+		name string
+		m    *archive.Manifest
+		want bool
+	}{
+		{"guava with its own thirdparty package", nested(
+			"META-INF/maven/com.google.guava/guava/pom.properties",
+			"com/google/common/base/A.class", "com/google/thirdparty/publicsuffix/C.class"), false},
+		{"merged with descriptors kept", nested(
+			"META-INF/maven/a/a/pom.properties", "META-INF/maven/b/b/pom.properties", "META-INF/maven/c/c/pom.properties",
+			"com/a/x/A.class", "org/b/x/B.class", "net/c/x/C.class"), false},
+		{"merged without descriptors", nested("com/a/x/A.class", "org/b/x/B.class", "net/c/x/C.class"), true},
+		{"relocated", nested("org/example/app/H.class", "org/example/app/shaded/guava/I.class"), true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := detect(t, fstest.MapFS{}, tt.m)
+			if (len(got) > 0) != tt.want {
+				t.Errorf("got %s, want shaded=%v", summary(got), tt.want)
+			}
+		})
+	}
+
+	// A function that is itself an uber-jar, extracted.
+	got := detect(t, fstest.MapFS{
+		"com/a/x/A.class": file("\xca\xfe\xba\xbe\x00\x00\x00\x41"),
+		"org/b/x/B.class": file("\xca\xfe\xba\xbe\x00\x00\x00\x41"),
+		"net/c/x/C.class": file("\xca\xfe\xba\xbe\x00\x00\x00\x41"),
+	}, &archive.Manifest{})
+	if s := summary(got); !strings.HasPrefix(s, "shaded-jar:./:high") || strings.Contains(s, "opaque-binary") {
+		t.Errorf("uber-jar function: %s", s)
+	}
+}
+
+func TestBinaries(t *testing.T) {
+	tests := []struct {
+		name  string
+		files fstest.MapFS
+		want  string
+	}{
+		{"go with build info", fstest.MapFS{"bootstrap": file("\x7fELF....\xff Go buildinf:....")}, ""},
+		{"rust with panic paths", fstest.MapFS{"bootstrap": file("\x7fELF....registry/src/index.crates.io-6f17d22bba15001f/serde_json-1.0.108/src/de.rs")},
+			"opaque-binary:bootstrap:high serde_json@1.0.108"},
+		{"pyinstaller", fstest.MapFS{"bootstrap": file("\x7fELF....MEI\x0c\x0b\x0a\x0b\x0e")}, "opaque-binary:bootstrap:high"},
+		{"java class is not mach-o", fstest.MapFS{"A.class": file("\xca\xfe\xba\xbe\x00\x00\x00\x41")}, ""},
+		{"native library in a layer", fstest.MapFS{"lib/libpq.so.5": file("\x7fELF")}, "opaque-binary:lib/libpq.so.5:high"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := summary(detect(t, tt.files, nil)); got != tt.want {
+				t.Errorf("\ngot  %s\nwant %s", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestExtractionFindings(t *testing.T) {
+	m := &archive.Manifest{
+		Skipped: []archive.Skipped{{Path: "python/link", Kind: archive.SkipSymlink}},
+		Nested:  []archive.Nested{{Path: "lib/bad.jar", Format: "zip", Problem: "not a readable ZIP archive"}},
+	}
+	got := summary(detect(t, fstest.MapFS{}, m))
+	want := "unreadable-archive:lib/bad.jar:high | skipped-link:python/link:high"
+	if got != want {
+		t.Errorf("\ngot  %s\nwant %s", got, want)
+	}
+}
+
+func TestPyPINamesLoad(t *testing.T) {
+	if len(pypiNames) < 100 || pypiNames["yaml"] != "PyYAML" || pypiNames["dateutil"] != "python-dateutil" {
+		t.Errorf("name list looks wrong: %d entries", len(pypiNames))
+	}
+}

@@ -99,6 +99,7 @@ func (e *extractor) checkNestedZip(r io.ReaderAt, size int64, name string, depth
 			continue
 		}
 		n.Entries++
+		n.Names = append(n.Names, p.name)
 		if err := e.readEntry(p.f, full, depth, n); err != nil {
 			return err
 		}
@@ -194,6 +195,7 @@ func (e *extractor) checkNestedTar(r io.Reader, size int64, name, format string,
 			continue
 		}
 		n.Entries++
+		n.Names = append(n.Names, clean)
 		inner := nestedFormat(clean)
 		w := io.Writer(io.Discard)
 		var spill *os.File
