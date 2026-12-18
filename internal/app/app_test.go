@@ -210,6 +210,42 @@ func TestScanNativeLibraries(t *testing.T) {
 	}
 }
 
+// TestScanAcceptBlindSpot checks that an accepted blind spot is still
+// reported but no longer makes the scan incomplete, and that a pattern that
+// matches nothing is reported as a warning.
+func TestScanAcceptBlindSpot(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	fn := write(t, in, "function.zip", fixturegen.ZIP(fixturegen.File("lambda_function.py", "")))
+	layer := write(t, in, "layer.zip", fixturegen.ZIP(fixturegen.Entry{Name: "lib/libatomic.so.1", Body: []byte("\x7fELF\x02\x01\x01")}))
+	scanWith := func(accept ...string) *report.Report {
+		t.Helper()
+		r, err := Backend{}.Scan(context.Background(), cli.ScanRequest{
+			Function: fn, Layers: []string{"deps=" + layer}, Runtime: "python3.12",
+			Limits: archive.DefaultLimits(), DBDir: dbtest.Build(t), AcceptBlindSpots: accept,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	if r := scanWith(); r.Complete {
+		t.Fatal("unaccepted opaque binary left the scan complete")
+	}
+	r := scanWith("deps:lib/*.so.*", "lib/gone.so")
+	if !r.Complete || len(r.BlindSpots) != 1 || r.BlindSpots[0].CoveredBy != "accepted:deps:lib/*.so.*" {
+		t.Errorf("complete %v, blind spots %+v", r.Complete, r.BlindSpots)
+	}
+	if len(r.Warnings) != 1 || !strings.Contains(r.Warnings[0], "lib/gone.so matched no blind spot") {
+		t.Errorf("warnings = %q", r.Warnings)
+	}
+	if _, err := (Backend{}).Scan(context.Background(), cli.ScanRequest{
+		Function: fn, Runtime: "python3.12", Limits: archive.DefaultLimits(), DBDir: t.TempDir(), AcceptBlindSpots: []string{"lib/["},
+	}); err == nil || !strings.Contains(err.Error(), "--accept-blind-spot") {
+		t.Errorf("bad pattern: err = %v", err)
+	}
+}
+
 // TestBackendPassesEveryRequestField goes through Backend, as the CLI does,
 // so a request field that is accepted but never forwarded fails here.
 func TestBackendPassesEveryRequestField(t *testing.T) {
