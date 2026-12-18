@@ -46,6 +46,10 @@ All notable changes are recorded here. The format follows
   although the package had been identified and matched. Files a cataloger
   attributes to a versioned package are no longer blind spots (ADR-0009).
   The public AWS SDK for pandas layer had two such libraries.
+- A copy outside every search path, such as `setuptools/_vendor/packaging`,
+  was labelled `shadowed` when an installed copy of the same package
+  existed, but `ambiguous` when it did not. It is now `ambiguous` in both
+  cases (ADR-0008), so a vulnerable vendored copy gates the scan.
 - Native-library packages were labelled "outside every documented search
   path"; the reason now says that `LD_LIBRARY_PATH` searches the runtime
   image's own libraries first, which is why the copy is ambiguous.

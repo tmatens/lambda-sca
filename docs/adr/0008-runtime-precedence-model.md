@@ -51,6 +51,14 @@ Ambiguous until the precedence experiment (spike B) settles them:
 Experiment results are added as rules with confidence `observed`, citing a
 write-up committed under `docs/research/`.
 
+A copy outside every modelled search root, such as a package vendored
+under `setuptools/_vendor` or one in the site-packages directory of another
+Python version, is `ambiguous` whether or not another copy sits on a search
+path. Nothing documented shows it is not loaded (vendoring packages add
+their own directory to the search path), so it is never labelled `shadowed`
+by an unrelated copy; the copies on search paths are ordered among
+themselves (added 2026-12-18).
+
 Native libraries (RPM, deb, apk and binary packages) are found by the
 dynamic loader through `LD_LIBRARY_PATH`, which lists the runtime image's own
 directories before `/var/task/lib` and `/opt/lib`. The image's contents are

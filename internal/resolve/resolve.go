@@ -129,6 +129,28 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 		return
 	}
 
+	// A copy outside every search root is not shadowed by one inside a
+	// root: nothing documented says it is not loaded (vendored packages,
+	// for example, are imported through a path the package adds itself).
+	// It is ambiguous on its own terms, and the others are decided without
+	// it.
+	var onPath []int
+	for _, i := range idx {
+		if copies[i].Root == "" {
+			res[i] = Resolution{Copy: copies[i], Status: Ambiguous, Reason: offPathReason(rt, copies[i].Package)}
+			continue
+		}
+		onPath = append(onPath, i)
+	}
+	switch len(onPath) {
+	case 0:
+		return
+	case 1:
+		res[onPath[0]] = Resolution{Copy: copies[onPath[0]], Status: Loaded, Reason: "only copy on a search path"}
+		return
+	}
+	idx = onPath
+
 	collision := mergeCollision(copies, idx)
 	// Find a copy that every documented rule places before all others.
 	for _, i := range idx {
@@ -189,9 +211,6 @@ func firstOverAll(rt runtime.Runtime, copies []Copy, i int, idx []int) (string, 
 			continue
 		}
 		a, b := copies[i], copies[j]
-		if b.Root == "" {
-			continue // a copy off every search path never wins
-		}
 		la := runtime.Location{Root: a.Root, Layer: a.Origin.Layer}
 		lb := runtime.Location{Root: b.Root, Layer: b.Origin.Layer}
 		if la == lb && a.Origin == b.Origin {
