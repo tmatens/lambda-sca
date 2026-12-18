@@ -38,10 +38,14 @@ def covered(item, pool):
     ids, name = item[0], item[1]
     return any(name == p[1] and ids & p[0] for p in pool)
 
+FAILURES = []
+
 def check_layered(case, meta, report):
-    """Print whether every expected package copy got the expected status."""
+    """Print whether every expected package copy got the expected status.
+    A mismatch fails the run: these are hard expectations."""
     if report is None:
         print(f"LAYERED {case}: no report")
+        FAILURES.append(case)
         return
     got = {}
     for p in report.get("packages", []):
@@ -53,6 +57,8 @@ def check_layered(case, meta, report):
             bad.append(f'{e["name"]}@{e["version"]}: want {e["status"]}, got {statuses or "missing"}')
     gating = sorted({f["resolution"] for f in report.get("findings", [])})
     print(f"LAYERED {case}: {'ok' if not bad else 'MISMATCH ' + '; '.join(bad)} (finding resolutions: {gating})")
+    if bad:
+        FAILURES.append(case)
 
 def main():
     results, corpus = sys.argv[1], sys.argv[2]
@@ -96,3 +102,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    if FAILURES:
+        print(f"\nLayered resolution mismatches: {', '.join(FAILURES)}")
+        sys.exit(1)
