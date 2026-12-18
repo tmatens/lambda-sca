@@ -17,6 +17,7 @@ import (
 	"github.com/tmatens/lambda-sca/internal/errs"
 	"github.com/tmatens/lambda-sca/internal/report"
 	"github.com/tmatens/lambda-sca/internal/runtime"
+	"github.com/tmatens/lambda-sca/internal/vex"
 )
 
 // Version is the tool version, set at build time with
@@ -107,6 +108,12 @@ type multiFlag []string
 func (m *multiFlag) String() string     { return strings.Join(*m, ",") }
 func (m *multiFlag) Set(v string) error { *m = append(*m, v); return nil }
 
+var writers = map[string]func(io.Writer, *report.Report) error{
+	"json":  report.WriteJSON,
+	"table": report.WriteTable,
+	"sarif": report.WriteSARIF,
+}
+
 var severities = map[string]int{"negligible": 1, "low": 2, "medium": 3, "high": 4, "critical": 5}
 
 func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Backend) int {
@@ -115,7 +122,8 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	var (
 		req      ScanRequest
 		layers   multiFlag
-		output   = fs.String("output", "json", "output format: json")
+		output   = fs.String("output", "table", "output format: table, json or sarif")
+		vexFiles multiFlag
 		failOn   = fs.String("fail-on", "high", "exit 1 if a loaded or ambiguous finding has at least this severity: negligible, low, medium, high, critical, or none")
 		allowInc = fs.Bool("allow-incomplete", false, "do not fail when blind spots make the scan incomplete")
 		limits   = archive.DefaultLimits()
@@ -125,6 +133,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	fs.StringVar(&req.Runtime, "runtime", "", "Lambda runtime identifier, for example python3.12 (see 'lambda-sca runtimes')")
 	fs.StringVar(&req.DBDir, "db-dir", "", "vulnerability database directory (default: the user cache directory)")
 	fs.DurationVar(&req.MaxDBAge, "max-db-age", 0, "refuse a database older than this (default 120h; negative disables)")
+	fs.Var(&vexFiles, "vex", "OpenVEX document to apply, repeatable")
 	fs.BoolVar(&req.PossibleIsIncomplete, "strict-blind-spots", false, "treat 'possible' blind spots as making the scan incomplete")
 	fs.Int64Var(&limits.MaxTotalBytes, "max-total-bytes", limits.MaxTotalBytes, "limit on bytes extracted across function and layers")
 	fs.IntVar(&limits.MaxEntries, "max-entries", limits.MaxEntries, "limit on archive entries")
@@ -144,8 +153,14 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 		fmt.Fprintf(stderr, "lambda-sca scan: unknown --fail-on %q\n", *failOn)
 		return ExitUsage
 	}
-	if *output != "json" {
+	write, ok := writers[*output]
+	if !ok {
 		fmt.Fprintf(stderr, "lambda-sca scan: unknown --output %q\n", *output)
+		return ExitUsage
+	}
+	statements, err := vex.Load(vexFiles...)
+	if err != nil {
+		fmt.Fprintf(stderr, "lambda-sca scan: --vex: %v\n", err)
 		return ExitUsage
 	}
 	if req.Function == "" || req.Runtime == "" {
@@ -160,7 +175,8 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 		fmt.Fprintf(stderr, "lambda-sca: %v\n", err)
 		return errorCode(err)
 	}
-	if err := report.WriteJSON(stdout, r); err != nil {
+	vex.Apply(r, statements)
+	if err := write(stdout, r); err != nil {
 		fmt.Fprintf(stderr, "lambda-sca: writing report: %v\n", err)
 		return ExitInternal
 	}
@@ -172,7 +188,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 func scanCode(r *report.Report, threshold int, allowIncomplete bool) int {
 	if threshold > 0 {
 		for _, f := range r.Findings {
-			if f.Resolution == "shadowed" || (f.VEX != nil && f.VEX.Status == "not_affected") {
+			if f.Resolution == "shadowed" || (f.VEX != nil && (f.VEX.Status == vex.NotAffected || f.VEX.Status == vex.Fixed)) {
 				continue
 			}
 			if severities[strings.ToLower(f.Severity)] >= threshold {
