@@ -48,8 +48,20 @@ lambda-sca scan \
 Give layers in attach order. `NAME=PATH` sets the name a layer is reported
 under; without it, the file name is used.
 
-Download layers with `aws lambda get-layer-version --arn <arn>` and the
-`Content.Location` URL it returns; `lambda-sca` never contacts AWS itself.
+`lambda-sca` never contacts AWS itself, so download each layer the function
+attaches, including third-party layers such as a monitoring vendor's, and
+pass them in attach order:
+
+```sh
+url=$(aws lambda get-layer-version-by-arn --arn "$LAYER_ARN" \
+  --query Content.Location --output text)
+curl -fsSL -o vendor-layer.zip "$url"
+```
+
+The URL is presigned and expires after ten minutes. Public vendor layers
+allow `GetLayerVersion` from any account. `aws lambda get-function
+--function-name NAME` lists the attached layer ARNs under
+`Configuration.Layers`, and its `Code.Location` downloads the function.
 
 Offline, import a database copied from a connected machine:
 
