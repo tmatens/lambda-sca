@@ -1,0 +1,54 @@
+# Spike A part 2 (PLAN.md section 9): builds the blind-spot corpus with real,
+# pinned toolchains and measures the prototype detectors against it.
+# Throwaway: removed with spike/ once the spike's ADRs are written. It runs
+# in CI because the development container cannot reach Maven Central,
+# crates.io or the retire.js signature file.
+name: spike-blindspots
+on:
+  pull_request:
+    paths:
+      - 'spike/blindspots/**'
+      - '.github/workflows/spike-blindspots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # retire.js signature repository, pinned to a commit.
+  RETIRE_SHA: 432538543ac16b1ab3c1d22f89a103d50624a130
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: spike/blindspots/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: install pinned bundlers
+        working-directory: spike/blindspots/corpus/tools
+        run: npm ci --no-audit --no-fund
+      - name: build corpus
+        run: spike/blindspots/corpus/build.sh "$RUNNER_TEMP/corpus" all
+      - name: fetch retire.js signatures
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/jsrepository.json" \
+            "https://raw.githubusercontent.com/RetireJS/retire.js/${RETIRE_SHA}/repository/jsrepository.json"
+      - name: measure without signatures
+        working-directory: spike/blindspots
+        run: go run ./cmd/measure -v "$RUNNER_TEMP/corpus"
+      - name: measure with retire.js signatures
+        working-directory: spike/blindspots
+        run: go run ./cmd/measure -signatures "$RUNNER_TEMP/jsrepository.json" "$RUNNER_TEMP/corpus"

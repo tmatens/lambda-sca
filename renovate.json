@@ -1,13 +1,20 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Update policy is documented in CONTRIBUTING.md (Dependencies). Keep the two in step.",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
-  "postUpdateOptions": ["gomodTidy"],
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
   "customManagers": [
     {
       "customType": "regex",
       "description": "Tool versions in workflows, marked with a '# renovate: datasource=... depName=...' comment on the line above.",
-      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+[A-Za-z_]+:\\s*\"?(?<currentValue>v?[0-9][^\\s\"]*)\"?"
       ]
@@ -16,20 +23,40 @@
   "packageRules": [
     {
       "description": "Automerge minor, patch and digest updates of GitHub Actions. They are SHA-pinned and every PR runs CI; majors wait for a person.",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
       "automerge": true
     },
     {
       "description": "Syft and Grype move together: Grype pins an exact Syft version, so a Syft bump alone does not resolve. Never automerged: an engine update can change findings and needs the golden files reviewed.",
-      "matchDepNames": ["github.com/anchore/syft", "github.com/anchore/grype"],
+      "matchDepNames": [
+        "github.com/anchore/syft",
+        "github.com/anchore/grype"
+      ],
       "groupName": "anchore engines",
       "automerge": false
     },
     {
       "description": "The Go toolchain directive waits for a person: it moves the minimum Go for every contributor.",
-      "matchDepTypes": ["golang", "toolchain"],
+      "matchDepTypes": [
+        "golang",
+        "toolchain"
+      ],
       "automerge": false
+    },
+    {
+      "description": "spike/ holds throwaway spike code with deliberately pinned, often vulnerable, corpus dependencies. Nothing moves them: the directory is deleted once the spike's ADRs are written (PLAN.md M1).",
+      "matchFileNames": [
+        "spike/**"
+      ],
+      "enabled": false
     }
   ]
 }

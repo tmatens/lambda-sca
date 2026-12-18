@@ -1,0 +1,7 @@
+# Spike A corpus: ordinary Lambda dependencies, some at known-vulnerable
+# versions. Two ship compiled extension modules (pydantic-core, markupsafe).
+requests==2.31.0
+urllib3==1.26.18
+PyYAML==6.0.1
+pydantic==2.5.0
+jinja2==3.1.2
