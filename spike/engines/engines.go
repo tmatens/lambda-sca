@@ -26,7 +26,7 @@ import (
 // Package is our own view of a cataloged package; no Syft type escapes.
 type Package struct {
 	Name, Version, Type string
-	Locations          []string
+	Locations           []string
 }
 
 // Finding is our own view of a match; no Grype type escapes.
