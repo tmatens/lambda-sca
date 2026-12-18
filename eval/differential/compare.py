@@ -112,9 +112,11 @@ def main():
         print("| kind | artifacts | oracle findings | lambda-sca found | extra (in lockfile, not in bundle) | complete |\n|---|---|---|---|---|---|")
         for k, (o, l, e, n, c) in sorted(lock_totals.items()):
             print(f"| {k} | {n} | {o} | {l} ({100*l/o:.0f}%) | {e} | {c} of {n} |")
+            if c < n:
+                FAILURES.append(f"{k}: {n - c} scan(s) with --lockfile still incomplete")
 
 if __name__ == "__main__":
     main()
     if FAILURES:
-        print(f"\nLayered resolution mismatches: {', '.join(FAILURES)}")
+        print(f"\nEvaluation failures: {'; '.join(FAILURES)}")
         sys.exit(1)

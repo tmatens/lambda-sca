@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/tmatens/lambda-sca/internal/archive"
+	"github.com/tmatens/lambda-sca/internal/cli"
 	"github.com/tmatens/lambda-sca/internal/db"
 	"github.com/tmatens/lambda-sca/internal/dbtest"
 	"github.com/tmatens/lambda-sca/internal/fixturegen"
@@ -161,5 +163,48 @@ func TestScanWithLockfile(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "must be named") {
 		t.Errorf("badly named lockfile: err = %v", err)
+	}
+}
+
+// TestBackendPassesEveryRequestField goes through Backend, as the CLI does,
+// so a request field that is accepted but never forwarded fails here.
+func TestBackendPassesEveryRequestField(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	var bundle strings.Builder
+	for bundle.Len() < 30<<10 {
+		bundle.WriteString("var a=function(e){return e};")
+	}
+	fn := write(t, in, "function.zip", fixturegen.ZIP(fixturegen.File("index.js", bundle.String())))
+	lock := write(t, in, "package-lock.json", []byte(`{"name":"app","lockfileVersion":3,"packages":{"":{"name":"app"},"node_modules/lsca-fixture-npm":{"version":"1.1.0"}}}`))
+	limits := archive.DefaultLimits()
+	r, err := Backend{}.Scan(context.Background(), cli.ScanRequest{
+		Function: fn, Runtime: "nodejs22.x", Limits: limits, DBDir: dbtest.Build(t), Lockfiles: []string{lock},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.BlindSpots) != 1 || r.BlindSpots[0].CoveredBy == "" || !r.Complete {
+		t.Errorf("--lockfile was not forwarded: blind spots %+v, complete %v", r.BlindSpots, r.Complete)
+	}
+	if len(r.Findings) != 1 {
+		t.Errorf("findings = %+v", r.Findings)
+	}
+
+	// --strict-blind-spots: a large hand-written file is a "possible" bundle,
+	// which makes the scan incomplete only when asked.
+	var big strings.Builder
+	for i := 0; big.Len() < 200<<10; i++ {
+		fmt.Fprintf(&big, "function rule%d(o) {\n  return o.total > %d;\n}\n", i, i)
+	}
+	fn2 := write(t, in, "big.zip", fixturegen.ZIP(fixturegen.File("index.js", big.String())))
+	r, err = Backend{}.Scan(context.Background(), cli.ScanRequest{
+		Function: fn2, Runtime: "nodejs22.x", Limits: limits, DBDir: dbtest.Build(t), PossibleIsIncomplete: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Complete {
+		t.Error("--strict-blind-spots was not forwarded")
 	}
 }

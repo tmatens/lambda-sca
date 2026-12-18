@@ -228,6 +228,7 @@ func (Backend) Scan(ctx context.Context, req cli.ScanRequest) (*report.Report, e
 	}
 	return Scan(ctx, Options{
 		Source:               input.LocalSource{Function: req.Function, Layers: req.Layers, Runtime: req.Runtime},
+		Lockfiles:            req.Lockfiles,
 		Limits:               req.Limits,
 		DB:                   cfg,
 		PossibleIsIncomplete: req.PossibleIsIncomplete,
