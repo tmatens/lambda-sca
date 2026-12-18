@@ -67,6 +67,8 @@ func TestJavaScript(t *testing.T) {
 			"index.js": file("// node_modules/.pnpm/axios@1.6.0/node_modules/axios/lib/axios.js\n__commonJS(\n"),
 		}, "bundled-js:index.js:high axios@1.6.0"},
 		{"minified with no markers", fstest.MapFS{"index.mjs": file(minifiedBundle(""))}, "bundled-js:index.mjs:high"},
+		{"rollup renamed identifiers", fstest.MapFS{"index.mjs": file(strings.Repeat("const toDate$1 = (d) => d;\nconst format$2 = toDate$1;\n", 6))}, "bundled-js:index.mjs:high"},
+		{"ncc bootstrap", fstest.MapFS{"index.js": file("/******/ (() => { // webpackBootstrap\nvar __webpack_modules__ = ({});\n")}, "bundled-js:index.js:high"},
 		{"conflicting banner versions keep none", fstest.MapFS{
 			"index.js": file("/*! lodash 3.0.3 */\n/*! lodash 4.0.1 */\n__commonJS(\n"),
 		}, "bundled-js:index.js:high lodash@"},
@@ -89,9 +91,13 @@ func TestJavaScript(t *testing.T) {
 
 func TestLargeHandWrittenFileIsOnlyPossible(t *testing.T) {
 	var b strings.Builder
+	var names []string
 	for i := 0; b.Len() < 200<<10; i++ {
 		fmt.Fprintf(&b, "function rule%d(o) {\n  return o.total > %d;\n}\n", i, i)
+		names = append(names, fmt.Sprintf("rule%d", i))
 	}
+	// One long line, as a hand-written dispatch table might have.
+	fmt.Fprintf(&b, "exports.handler = async (o) => [%s].map((f) => f(o));\n", strings.Join(names, ","))
 	got := detect(t, fstest.MapFS{"index.js": file(b.String())}, nil)
 	if len(got) != 1 || got[0].Confidence != Possible {
 		t.Errorf("got %s, want one possible bundle", summary(got))

@@ -20,6 +20,8 @@ var (
 	reLegalHeader     = regexp.MustCompile(`(?m)^((?:@[a-z0-9][\w.-]*/)?[a-z0-9][\w.-]*)/[^\s:]+:\s*$`)
 	reSourceMapURL    = regexp.MustCompile(`//[#@] sourceMappingURL=(\S+)`)
 	reWebpackModules  = regexp.MustCompile(`[{,]\d{1,6}\(\w{1,2}(?:,\w{1,2}){0,2}\)\{`)
+	// Rollup renames clashing top-level names to name$1, name$2.
+	reRollupRenamed = regexp.MustCompile(`\b[A-Za-z_]\w*\$\d+\b`)
 )
 
 // Bundler runtime markers that survive minification (spike A).
@@ -27,6 +29,9 @@ var bundleMarkers = []struct{ name, text string }{
 	{"esbuild-cjs-wrapper", "exports:{}}).exports"},
 	{"esbuild-cjs-wrapper", "__commonJS("},
 	{"webpack-require", "__webpack_require__"},
+	{"webpack-bootstrap", "webpackBootstrap"},
+	{"webpack-modules", "__webpack_modules__"},
+	{"ncc-require", "__nccwpck_require__"},
 	{"webpack-chunk", "webpackChunk"},
 	{"webpack-license-banner", "For license information please see"},
 	{"rollup-commonjs-global", `typeof globalThis?globalThis:`},
@@ -78,9 +83,14 @@ func analyseJS(idx *fileIndex, p string, body []byte) (Finding, bool) {
 	if reNodeModulesPath.MatchString(text) {
 		f.Signals = appendUnique(f.Signals, "node_modules-paths")
 	}
+	if len(reRollupRenamed.FindAllStringIndex(text, 10)) >= 10 {
+		f.Signals = appendUnique(f.Signals, "rollup-renamed-identifiers")
+	}
 	// A minified file outside node_modules was produced by a build tool, so
-	// what it contains cannot be read off the file system.
-	if len(body) >= 20<<10 && longestLine(body) >= 5000 {
+	// what it contains cannot be read off the file system. Minified code
+	// keeps most of its bytes in long lines; one long line in hand-written
+	// code does not count.
+	if len(body) >= 20<<10 && longLineShare(body, 1000) >= 0.5 {
 		f.Signals = appendUnique(f.Signals, "minified")
 	}
 	large := len(body) >= 150<<10 && strings.Count(text, "function")+strings.Count(text, "=>") >= 300
@@ -165,20 +175,27 @@ func sourceMapSources(idx *fileIndex, p, text string) []string {
 	return sm.Sources
 }
 
-func longestLine(b []byte) int {
-	best := 0
-	for len(b) > 0 {
-		i := bytes.IndexByte(b, '\n')
+// longLineShare returns the fraction of b's bytes that sit in lines longer
+// than n bytes.
+func longLineShare(b []byte, n int) float64 {
+	if len(b) == 0 {
+		return 0
+	}
+	long := 0
+	for rest := b; len(rest) > 0; {
+		i := bytes.IndexByte(rest, '\n')
 		if i < 0 {
-			i = len(b)
+			i = len(rest)
 		}
-		best = max(best, i)
-		if i == len(b) {
+		if i > n {
+			long += i
+		}
+		if i == len(rest) {
 			break
 		}
-		b = b[i+1:]
+		rest = rest[i+1:]
 	}
-	return best
+	return float64(long) / float64(len(b))
 }
 
 // recovery collects recovered packages. A name recovered with conflicting
