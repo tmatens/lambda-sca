@@ -224,6 +224,20 @@ func TestBinaries(t *testing.T) {
 	}
 }
 
+// TestIdentifiedFilesAreNotBlindSpots checks that a native library a
+// cataloger identified, for example from its ELF package note, is not
+// reported, while an unidentified one next to it still is.
+func TestIdentifiedFilesAreNotBlindSpots(t *testing.T) {
+	files := fstest.MapFS{"lib/libxslt.so.1": file("\x7fELF"), "lib/libatomic.so.1": file("\x7fELF")}
+	got, err := Detect(context.Background(), Input{FS: files, Identified: []string{"lib/libxslt.so.1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := summary(got); s != "opaque-binary:lib/libatomic.so.1:high" {
+		t.Errorf("got %s", s)
+	}
+}
+
 func TestExtractionFindings(t *testing.T) {
 	m := &archive.Manifest{
 		Skipped: []archive.Skipped{

@@ -189,3 +189,40 @@ func must(err error) {
 		panic(err)
 	}
 }
+
+// ELFWithPackageNote returns a minimal x86-64 ELF shared object whose
+// .note.package section holds payload, the JSON package metadata that
+// distributions such as Fedora and Amazon Linux 2023 embed in their
+// libraries (https://systemd.io/ELF_PACKAGE_METADATA/).
+func ELFWithPackageNote(payload string) []byte {
+	const ehsize, shentsize = 64, 64
+	strtab := "\x00.shstrtab\x00.note.package\x00"
+	strOff := ehsize
+	noteOff := strOff + len(strtab)
+	shOff := noteOff + len(payload)
+	shOff += (8 - shOff%8) % 8
+	b := make([]byte, shOff+3*shentsize)
+	copy(b, "\x7fELF\x02\x01\x01") // 64-bit, little-endian, version 1
+	le := binary.LittleEndian
+	le.PutUint16(b[16:], 3)    // e_type: ET_DYN
+	le.PutUint16(b[18:], 0x3e) // e_machine: x86-64
+	le.PutUint32(b[20:], 1)    // e_version
+	le.PutUint64(b[40:], uint64(shOff))
+	le.PutUint16(b[52:], ehsize)
+	le.PutUint16(b[58:], shentsize)
+	le.PutUint16(b[60:], 3) // e_shnum
+	le.PutUint16(b[62:], 1) // e_shstrndx
+	copy(b[strOff:], strtab)
+	copy(b[noteOff:], payload)
+	section := func(i int, name, typ uint32, off, size int) {
+		sh := b[shOff+i*shentsize:]
+		le.PutUint32(sh[0:], name)
+		le.PutUint32(sh[4:], typ)
+		le.PutUint64(sh[24:], uint64(off))
+		le.PutUint64(sh[32:], uint64(size))
+		le.PutUint64(sh[48:], 1) // sh_addralign
+	}
+	section(1, 1, 3, strOff, len(strtab))    // .shstrtab, SHT_STRTAB
+	section(2, 11, 7, noteOff, len(payload)) // .note.package, SHT_NOTE
+	return b
+}

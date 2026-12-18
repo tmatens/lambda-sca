@@ -70,6 +70,10 @@ type Input struct {
 	FS fs.FS
 	// Manifest is what extraction wrote and skipped.
 	Manifest *archive.Manifest
+	// Identified are files a cataloger attributed to a package with a known
+	// name and version, such as a shared library whose ELF package note
+	// names its RPM (ADR-0009). They are not blind spots.
+	Identified []string
 }
 
 // Detect returns every blind spot in one origin, sorted by path.

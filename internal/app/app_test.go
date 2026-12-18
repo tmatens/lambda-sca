@@ -171,6 +171,45 @@ func TestScanWithLockfile(t *testing.T) {
 	}
 }
 
+// TestScanNativeLibraries reproduces the AWS SDK for pandas layer: a layer
+// lib/ with one library whose ELF package note names its RPM and one with no
+// metadata. Only the unidentified one is a blind spot, and the identified
+// one is ambiguous with a reason that names LD_LIBRARY_PATH.
+func TestScanNativeLibraries(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	fn := write(t, in, "function.zip", fixturegen.ZIP(fixturegen.File("lambda_function.py", "")))
+	note := `{"type":"rpm","name":"libxslt","version":"1.1.43-1.amzn2023.0.3","architecture":"x86_64","osCpe":"cpe:/o:amazon:amazon_linux:2023"}`
+	layer := write(t, in, "layer.zip", fixturegen.ZIP(
+		fixturegen.Entry{Name: "lib/libxslt.so.1", Body: fixturegen.ELFWithPackageNote(note)},
+		fixturegen.Entry{Name: "lib/libatomic.so.1", Body: []byte("\x7fELF\x02\x01\x01")},
+	))
+	r, err := Scan(context.Background(), Options{
+		Source: input.LocalSource{Function: fn, Layers: []string{layer}, Runtime: "python3.12"},
+		Limits: archive.DefaultLimits(),
+		DB:     db.Config{Root: dbtest.Build(t)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.BlindSpots) != 1 || r.BlindSpots[0].Path != "lib/libatomic.so.1" {
+		t.Errorf("blind spots = %+v, want only lib/libatomic.so.1", r.BlindSpots)
+	}
+	var found bool
+	for _, p := range r.Packages {
+		if p.Name != "libxslt" {
+			continue
+		}
+		found = true
+		if p.Resolution.Status != "ambiguous" || !strings.Contains(p.Resolution.Reason, "LD_LIBRARY_PATH") {
+			t.Errorf("libxslt resolution = %+v", p.Resolution)
+		}
+	}
+	if !found {
+		t.Errorf("libxslt not inventoried: %+v", r.Packages)
+	}
+}
+
 // TestBackendPassesEveryRequestField goes through Backend, as the CLI does,
 // so a request field that is accepted but never forwarded fails here.
 func TestBackendPassesEveryRequestField(t *testing.T) {

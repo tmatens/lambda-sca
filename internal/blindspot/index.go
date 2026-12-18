@@ -49,6 +49,9 @@ func index(ctx context.Context, in Input) (*fileIndex, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	for _, p := range in.Identified {
+		idx.owned[path.Clean(p)] = true
+	}
 	return idx, idx.computeOwnership()
 }
 
