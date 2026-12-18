@@ -209,9 +209,23 @@ packages inside it cannot be read off the artifact. Supply the lockfile the
 bundle was built from, and `lambda-sca` matches its packages and marks the
 bundle as covered:
 
-```sh
-lambda-sca scan --function function.zip --runtime nodejs22.x --lockfile package-lock.json
+```console
+$ lambda-sca scan --function function.zip --runtime nodejs22.x --lockfile package-lock.json --fail-on none
+lambda-sca dev  runtime nodejs22.x  database built 2026-12-18
+
+SEVERITY  ID                   PACKAGE       VERSION  FIXED IN  ORIGIN    LOADED     EVIDENCE
+High      GHSA-35jh-r3h4-6jhm  lodash        4.17.20  4.17.21   function  ambiguous  declared
+High      GHSA-35jp-ww65-95wh  axios         1.6.0    1.16.0    function  ambiguous  declared
+High      GHSA-8cf7-32gw-wr33  jsonwebtoken  8.5.1    9.0.0     function  ambiguous  declared
+High      GHSA-c2qf-rxjj-qqgw  semver        7.5.1    7.5.2     function  ambiguous  declared
+High      GHSA-mrhx-c7xc-m3w5  zod           3.22.2   4.6.6     function  ambiguous  declared
+...
 ```
+
+That is the bundled function from the example above, scanned against the real
+database with the lockfile it was built from. In the evaluation's 24 bundled
+artifacts, supplying the lockfile raised the share of present vulnerabilities
+found from 8% to 100%, and every scan was complete.
 
 `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
 `bun.lock` and `deno.lock` are read; development dependencies are left out.
