@@ -53,6 +53,10 @@ All notable changes are recorded here. The format follows
 - Native-library packages were labelled "outside every documented search
   path"; the reason now says that `LD_LIBRARY_PATH` searches the runtime
   image's own libraries first, which is why the copy is ambiguous.
+- Native Windows executables, such as the `cli.exe` and `gui.exe` launchers
+  setuptools ships, were reported as loaded packages named after the file
+  with version `UNKNOWN`. Lambda never runs them; they are no longer
+  inventoried (ADR-0021).
 - Blind-spot detection read Python metadata without a `RECORD` file as no
   metadata, and missed packages shipped as bytecode only. Both occur in
   published layers.

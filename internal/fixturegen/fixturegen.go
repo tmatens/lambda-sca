@@ -226,3 +226,21 @@ func ELFWithPackageNote(payload string) []byte {
 	section(2, 11, 7, noteOff, len(payload)) // .note.package, SHT_NOTE
 	return b
 }
+
+// WindowsPE returns a minimal native Windows executable: a DOS stub, a PE
+// signature, a COFF header for x86-64 with no sections, and an empty PE32+
+// optional header. It carries no .NET (CLR) header and no version resource.
+func WindowsPE() []byte {
+	b := make([]byte, 0x40+4+20+0xF0)
+	copy(b, "MZ")
+	binary.LittleEndian.PutUint32(b[0x3c:], 0x40) // e_lfanew
+	copy(b[0x40:], "PE\x00\x00")
+	coff := b[0x44:]
+	binary.LittleEndian.PutUint16(coff[0:], 0x8664) // Machine: AMD64
+	binary.LittleEndian.PutUint16(coff[16:], 0xF0)  // SizeOfOptionalHeader
+	binary.LittleEndian.PutUint16(coff[18:], 0x22)  // EXECUTABLE_IMAGE | LARGE_ADDRESS_AWARE
+	opt := coff[20:]
+	binary.LittleEndian.PutUint16(opt[0:], 0x20b) // PE32+
+	binary.LittleEndian.PutUint32(opt[108:], 16)  // NumberOfRvaAndSizes
+	return b
+}
