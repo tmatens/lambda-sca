@@ -1,6 +1,6 @@
 {
   "runtime": "java21",
-  "complete": false,
+  "complete": true,
   "packages": [
     "opentelemetry-javawrapper-layer.zip java-archive annotations@13.0 loaded",
     "opentelemetry-javawrapper-layer.zip java-archive jackson-annotations@2.23 loaded",
@@ -38,9 +38,8 @@
     "opentelemetry-javawrapper-layer.zip java-archive opentelemetry-semconv@1.45.0 loaded"
   ],
   "blindSpots": [
-    "opentelemetry-javawrapper-layer.zip shaded-jar high java/lib/jackson-core-2.23.0.jar",
-    "opentelemetry-javawrapper-layer.zip shaded-jar high java/lib/kotlin-stdlib-2.2.21.jar",
-    "opentelemetry-javawrapper-layer.zip shaded-jar high java/lib/opentelemetry-context-1.68.0.jar",
-    "opentelemetry-javawrapper-layer.zip shaded-jar high java/lib/opentelemetry-sdk-trace-1.68.0.jar"
+    "opentelemetry-javawrapper-layer.zip shaded-jar/vendored-in-library possible java/lib/jackson-core-2.23.0.jar",
+    "opentelemetry-javawrapper-layer.zip shaded-jar/vendored-in-library possible java/lib/opentelemetry-context-1.68.0.jar",
+    "opentelemetry-javawrapper-layer.zip shaded-jar/vendored-in-library possible java/lib/opentelemetry-sdk-trace-1.68.0.jar"
   ]
 }

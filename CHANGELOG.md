@@ -89,6 +89,12 @@ All notable changes are recorded here. The format follows
   2.14.1 shaded this way went unreported. Two package roots with no Maven
   descriptor in a function jar are now a `shaded-jar` blind spot, and the
   scan exits 3.
+- Ordinary Java libraries were reported as high-confidence `shaded-jar` blind
+  spots, which made the scan incomplete: kotlin-stdlib (its `kotlin.*`
+  packages counted as separate projects) and libraries that vendor a
+  dependency under their own package (jackson-core, OpenTelemetry). The
+  first is no longer flagged; the second is `possible`, sub-kind
+  `vendored-in-library`.
 
 - An archive holding two files whose names differ only in case (`Mod.py` and
   `mod.py`) failed with exit 10 on a case-insensitive file system, the macOS

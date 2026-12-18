@@ -11,6 +11,33 @@ import (
 // "thirdparty" is not one: Guava ships its own com.google.thirdparty.
 var reRelocated = regexp.MustCompile(`/(shaded|repackaged|relocated)/`)
 
+// namespaces are first package segments that name a domain or a shared
+// namespace rather than one project, so a package root needs the second
+// segment too: com.fasterxml, org.apache, javax.servlet. Any other first
+// segment is a project's own (kotlin, okhttp3, software for software.amazon)
+// and is the root by itself.
+var namespaces = map[string]bool{
+	"com": true, "org": true, "net": true, "io": true, "dev": true, "edu": true, "gov": true,
+	"info": true, "biz": true, "co": true, "me": true, "app": true, "ai": true, "tech": true, "cloud": true,
+	"uk": true, "de": true, "fr": true, "ch": true, "nl": true, "be": true, "at": true, "se": true,
+	"no": true, "fi": true, "dk": true, "pl": true, "cz": true, "ru": true, "jp": true, "cn": true,
+	"kr": true, "in": true, "br": true, "au": true, "ca": true, "us": true, "eu": true, "es": true,
+	"it": true, "pt": true, "javax": true, "jakarta": true,
+}
+
+// packageRoot returns the project a class path belongs to, or "" for a
+// class too shallow to say.
+func packageRoot(class string) string {
+	parts := strings.Split(class, "/")
+	if len(parts) < 3 {
+		return ""
+	}
+	if namespaces[parts[0]] {
+		return parts[0] + "." + parts[1]
+	}
+	return parts[0]
+}
+
 const shadedRemediation = "Classes were merged into this jar without the Maven descriptors that identify them, so their versions are unknown. Keep META-INF/maven/** when shading (maven-shade keeps it by default), or ship dependencies as separate jars in lib/."
 
 func detectJars(idx *fileIndex) ([]Finding, error) {
@@ -67,9 +94,8 @@ func analyseJar(p string, names []string, loose bool) (Finding, bool) {
 		if reRelocated.MatchString("/" + e) {
 			f.Signals = appendUnique(f.Signals, "relocated-packages")
 		}
-		parts := strings.Split(e, "/")
-		if len(parts) >= 3 {
-			roots[parts[0]+"."+parts[1]] = true
+		if r := packageRoot(e); r != "" {
+			roots[r] = true
 		}
 	}
 	if len(roots) >= 3 && descriptors < len(roots) || loose && len(roots) >= 2 && descriptors == 0 {
@@ -79,6 +105,17 @@ func analyseJar(p string, names []string, loose bool) (Finding, bool) {
 		return f, false
 	}
 	f.Confidence = High
+	// A library jar that relocates a dependency under its own package, as
+	// jackson-core does with FastDoubleParser and OpenTelemetry with
+	// JCTools, is one project with a vendored part. The jar is identified;
+	// the vendored code's version is not, which is worth showing but not
+	// worth failing every scan that uses the library. A function jar, or a
+	// jar that merges several projects, stays high.
+	if !loose && len(f.Signals) == 1 && f.Signals[0] == "relocated-packages" && len(roots) <= 1 && descriptors <= 1 {
+		f.Confidence = Possible
+		f.SubKind = "vendored-in-library"
+		f.Remediation = "The library ships another project's code relocated under its own package, and the jar does not record that project's version. The library's release notes usually name it; check them if an advisory names the vendored project."
+	}
 	var rs []string
 	for r := range roots {
 		rs = append(rs, r)
