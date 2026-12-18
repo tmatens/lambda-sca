@@ -145,6 +145,26 @@ func TestPython(t *testing.T) {
 			"python/opentelemetry_api-1.30.0.dist-info/METADATA":            file("Name: opentelemetry-api\n"),
 			"python/opentelemetry/trace/__init__.pyc":                       file("x"),
 		}, ""},
+		{"legacy egg-info with installed-files.txt (paths relative to the egg-info)", fstest.MapFS{
+			"python/PyYAML-5.3-py3.12.egg-info/PKG-INFO":            file("Name: PyYAML\nVersion: 5.3\n"),
+			"python/PyYAML-5.3-py3.12.egg-info/installed-files.txt": file("../yaml/__init__.py\n../yaml/loader.py\n"),
+			"python/yaml/__init__.py":                               file(`__version__ = '5.3'`),
+			"python/yaml/loader.py":                                 file(""),
+		}, ""},
+		{"egg-info without a file list owns its top_level.txt names", fstest.MapFS{
+			"python/PyYAML-5.3-py3.12.egg-info/PKG-INFO":      file("Name: PyYAML\nVersion: 5.3\n"),
+			"python/PyYAML-5.3-py3.12.egg-info/top_level.txt": file("_yaml\nyaml\n"),
+			"python/yaml/__init__.py":                         file(`__version__ = '5.3'`),
+		}, ""},
+		{"distutils egg-info file", fstest.MapFS{
+			"PyYAML-5.3-py3.12.egg-info": file("Metadata-Version: 1.1\nName: PyYAML\nVersion: 5.3\n"),
+			"yaml/__init__.py":           file(`__version__ = '5.3'`),
+		}, ""},
+		{"egg-info for another distribution does not own yaml", fstest.MapFS{
+			"python/six-1.16.0-py3.12.egg-info/PKG-INFO":      file("Name: six\n"),
+			"python/six-1.16.0-py3.12.egg-info/top_level.txt": file("six\n"),
+			"python/yaml/__init__.py":                         file(`__version__ = '5.3'`),
+		}, "stripped-python:python/yaml/:high PyYAML@5.3"},
 		{"bytecode-only package without metadata", fstest.MapFS{
 			"python/requests/__init__.pyc": file("x"),
 			"python/requests/api.pyc":      file("x"),

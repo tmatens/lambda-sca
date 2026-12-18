@@ -139,7 +139,12 @@ func (idx *fileIndex) computeOwnership() error {
 		if err != nil {
 			return err
 		}
+		// RECORD paths are relative to the site directory; installed-files.txt
+		// paths are relative to the .egg-info directory ("../yaml/x.py").
 		site := path.Dir(path.Dir(p))
+		if strings.HasSuffix(p, "/installed-files.txt") {
+			site = path.Dir(p)
+		}
 		for _, line := range strings.Split(string(body), "\n") {
 			rel, _, _ := strings.Cut(line, ",")
 			rel = strings.TrimSpace(rel)
@@ -161,7 +166,10 @@ func (idx *fileIndex) read(p string, limit int64) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(f, limit))
 }
 
-var reDistInfo = regexp.MustCompile(`^(.+)-[^-]+\.(dist-info|egg-info)$`)
+// reDistInfo takes the distribution name from a metadata directory. Both
+// formats escape "-" in the name, so the name ends at the first "-":
+// "PyYAML-5.3-py3.12.egg-info" is PyYAML.
+var reDistInfo = regexp.MustCompile(`^([^-]+)-.*\.(dist-info|egg-info)$`)
 
 // normName folds a Python distribution or import name for comparison.
 func normName(s string) string {
@@ -170,24 +178,42 @@ func normName(s string) string {
 
 var reNameSep = regexp.MustCompile(`[-_.]+`)
 
-// ownByDistName covers metadata directories without a RECORD, which some
-// published layers strip (the Datadog Python layer removes every one). A
-// distribution then owns the top-level entries beside it whose names match
-// its own: "wrapt" for wrapt, "_ddtrace_internal" for ddtrace_internal, and
-// "opentelemetry" (a namespace package) for opentelemetry-api.
+// ownByDistName covers metadata directories without a file list (RECORD or
+// installed-files.txt), which some published layers strip (the Datadog
+// Python layer removes every one). A distribution then owns the top-level
+// entries beside it whose names match its own: "wrapt" for wrapt,
+// "_ddtrace_internal" for ddtrace_internal, and "opentelemetry" (a namespace
+// package) for opentelemetry-api, and the import names its top_level.txt
+// lists ("yaml" for PyYAML).
 func (idx *fileIndex) ownByDistName() {
 	dists := map[string][]string{} // site directory -> normalised distribution names
 	for p := range idx.files {
+		// distutils wrote the metadata as a single file, "name-1.0-py3.12.egg-info".
+		if m := reDistInfo.FindStringSubmatch(path.Base(p)); m != nil && m[2] == "egg-info" {
+			dists[path.Dir(p)] = append(dists[path.Dir(p)], normName(m[1]))
+			continue
+		}
 		dir := path.Dir(p)
 		m := reDistInfo.FindStringSubmatch(path.Base(dir))
 		if m == nil {
 			continue
 		}
-		if _, hasRecord := idx.files[dir+"/RECORD"]; hasRecord {
+		_, hasRecord := idx.files[dir+"/RECORD"]
+		_, hasInstalled := idx.files[dir+"/installed-files.txt"]
+		if hasRecord || hasInstalled || path.Base(p) != "top_level.txt" && path.Base(p) != "METADATA" && path.Base(p) != "PKG-INFO" {
 			continue
 		}
 		site := path.Dir(dir)
 		dists[site] = append(dists[site], normName(m[1]))
+		if path.Base(p) == "top_level.txt" {
+			if body, err := idx.read(p, 1<<20); err == nil {
+				for _, line := range strings.Split(string(body), "\n") {
+					if name := strings.TrimSpace(line); name != "" {
+						dists[site] = append(dists[site], normName(name))
+					}
+				}
+			}
+		}
 	}
 	if len(dists) == 0 {
 		return
@@ -205,8 +231,9 @@ func (idx *fileIndex) ownByDistName() {
 			top, _, _ := strings.Cut(rest, "/")
 			top = strings.TrimSuffix(strings.TrimSuffix(top, ".py"), ".pyc")
 			t := normName(top)
+			dist := normName(pypiNames[top]) // import name to distribution: yaml is PyYAML
 			for _, d := range names {
-				if t == d || strings.HasPrefix(d, t+"_") {
+				if t == d || strings.HasPrefix(d, t+"_") || dist != "" && dist == d {
 					idx.owned[p] = true
 					break
 				}

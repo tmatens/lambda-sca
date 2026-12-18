@@ -57,6 +57,14 @@ All notable changes are recorded here. The format follows
   specification; files in that gem's `gems/` and `extensions/` directories
   are now owned by it (ADR-0009). The OpenTelemetry Ruby layer had such
   libraries.
+- Python packages installed with legacy `.egg-info` metadata were reported as
+  `stripped-python` blind spots, made the scan incomplete, and had every
+  finding reported twice (installed and inferred). `installed-files.txt`
+  was read against the wrong directory, a Python tag in the name
+  (`PyYAML-5.3-py3.12.egg-info`) was taken as part of the name,
+  `top_level.txt` was not used, and the single-file distutils form was not
+  recognised.
+
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
   validates a golden SARIF file for an empty scan.
