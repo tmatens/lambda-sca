@@ -1,6 +1,6 @@
 # 0003. No AWS connectivity in MVP1
 
-- Status: accepted
+- Status: accepted; enforcement superseded by ADR-0020
 - Date: 2026-12-18
 
 ## Context
