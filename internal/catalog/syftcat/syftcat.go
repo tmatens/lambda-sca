@@ -12,7 +12,6 @@ import (
 	"io/fs"
 	"os"
 	"path"
-	"path/filepath"
 	"runtime/debug"
 	"strings"
 
@@ -167,16 +166,20 @@ func locationPath(l file.Location) string {
 // disk, and Syft's directory catalogers do not read pom.properties outside
 // an archive.
 func loosePomProperties(dir string) ([]catalog.Package, error) {
-	root := filepath.Join(dir, "META-INF", "maven")
-	if _, err := os.Stat(root); err != nil {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	if _, err := root.Stat("META-INF/maven"); err != nil {
 		return nil, nil
 	}
 	var out []catalog.Package
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err = fs.WalkDir(root.FS(), "META-INF/maven", func(rel string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || d.Name() != "pom.properties" {
 			return err
 		}
-		data, err := os.ReadFile(p) // #nosec G304 -- inside the extracted origin directory.
+		data, err := root.ReadFile(rel)
 		if err != nil {
 			return err
 		}
@@ -185,11 +188,6 @@ func loosePomProperties(dir string) ([]catalog.Package, error) {
 		if g == "" || a == "" || v == "" {
 			return nil
 		}
-		rel, err := filepath.Rel(dir, p)
-		if err != nil {
-			return err
-		}
-		rel = filepath.ToSlash(rel)
 		purl := packageurl.NewPackageURL(packageurl.TypeMaven, g, a, v, nil, "").ToString()
 		sp := pkg.Package{
 			Name:      a,
