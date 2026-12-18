@@ -324,6 +324,27 @@ PY
   cp "$HERE/app-python/lambda_function.py" "$stage/"
   finish stripped-python-vendored "$stage" stripped-python "$WORK/py-truth.json" "vendor/ without metadata"
 
+  # --- stripped: small pure-Python packages only (no extension modules,
+  # no py.typed), the hardest case for structural signals.
+  local pure=$WORK/py-pure; rm -rf "$pure"
+  uv pip install --quiet --require-hashes --no-deps --target "$pure" \
+    --python-platform x86_64-manylinux2014 --python-version 3.12 --only-binary :all: -r "$HERE/app-python/requirements-pure.txt"
+  python3 -I - "$pure" >"$WORK/py-pure-truth.json" <<'PY'
+import json, os, re, sys
+site = sys.argv[1]
+out = []
+for d in sorted(os.listdir(site)):
+    if d.endswith(".dist-info"):
+        meta = open(os.path.join(site, d, "METADATA"), encoding="utf-8").read()
+        out.append({"name": re.search(r"^Name: (.+)$", meta, re.M).group(1).strip(),
+                    "version": re.search(r"^Version: (.+)$", meta, re.M).group(1).strip(), "ecosystem": "pypi"})
+print(json.dumps(out, indent=2))
+PY
+  stage=$WORK/stripped-python-pure; rm -rf "$stage"; mkdir -p "$stage"
+  cp -r "$pure/." "$stage/"; cp "$HERE/app-python/lambda_function.py" "$stage/"
+  rm -rf "$stage"/*.dist-info
+  finish stripped-python-pure "$stage" stripped-python "$WORK/py-pure-truth.json" "pure-Python packages, dist-info removed"
+
   # --- stripped: only one package stripped, the rest intact.
   stage=$WORK/stripped-python-partial; rm -rf "$stage"; mkdir -p "$stage"
   cp -r "$site/." "$stage/"; cp "$HERE/app-python/lambda_function.py" "$stage/"
