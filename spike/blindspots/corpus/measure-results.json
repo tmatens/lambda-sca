@@ -1,0 +1,3245 @@
+[
+  {
+    "name": "bundled-esbuild-cdk-default",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "node_modules-paths",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "asynckit",
+            "method": "path"
+          },
+          {
+            "name": "axios",
+            "method": "path"
+          },
+          {
+            "name": "buffer-equal-constant-time",
+            "method": "path"
+          },
+          {
+            "name": "call-bind-apply-helpers",
+            "method": "path"
+          },
+          {
+            "name": "combined-stream",
+            "method": "path"
+          },
+          {
+            "name": "dayjs",
+            "method": "path"
+          },
+          {
+            "name": "delayed-stream",
+            "method": "path"
+          },
+          {
+            "name": "dunder-proto",
+            "method": "path"
+          },
+          {
+            "name": "ecdsa-sig-formatter",
+            "method": "path"
+          },
+          {
+            "name": "es-define-property",
+            "method": "path"
+          },
+          {
+            "name": "es-errors",
+            "method": "path"
+          },
+          {
+            "name": "es-object-atoms",
+            "method": "path"
+          },
+          {
+            "name": "es-set-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "follow-redirects",
+            "method": "path"
+          },
+          {
+            "name": "form-data",
+            "method": "path"
+          },
+          {
+            "name": "function-bind",
+            "method": "path"
+          },
+          {
+            "name": "get-intrinsic",
+            "method": "path"
+          },
+          {
+            "name": "get-proto",
+            "method": "path"
+          },
+          {
+            "name": "gopd",
+            "method": "path"
+          },
+          {
+            "name": "has-symbols",
+            "method": "path"
+          },
+          {
+            "name": "has-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "hasown",
+            "method": "path"
+          },
+          {
+            "name": "jsonwebtoken",
+            "method": "path"
+          },
+          {
+            "name": "jwa",
+            "method": "path"
+          },
+          {
+            "name": "jws",
+            "method": "path"
+          },
+          {
+            "name": "lodash",
+            "method": "path"
+          },
+          {
+            "name": "lodash.includes",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isboolean",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isinteger",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isnumber",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isplainobject",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isstring",
+            "method": "path"
+          },
+          {
+            "name": "lodash.once",
+            "method": "path"
+          },
+          {
+            "name": "lru-cache",
+            "method": "path"
+          },
+          {
+            "name": "math-intrinsics",
+            "method": "path"
+          },
+          {
+            "name": "mime-db",
+            "method": "path"
+          },
+          {
+            "name": "mime-types",
+            "method": "path"
+          },
+          {
+            "name": "ms",
+            "method": "path"
+          },
+          {
+            "name": "proxy-from-env",
+            "method": "path"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "path"
+          },
+          {
+            "name": "semver",
+            "method": "path"
+          },
+          {
+            "name": "uuid",
+            "method": "path"
+          },
+          {
+            "name": "yallist",
+            "method": "path"
+          },
+          {
+            "name": "zod",
+            "method": "path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-cjs-min-inline-map",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "minified",
+          "large-code-file",
+          "many-version-literals",
+          "source-map"
+        ],
+        "recovered": [
+          {
+            "name": "asynckit",
+            "method": "source-map-path"
+          },
+          {
+            "name": "axios",
+            "method": "source-map-path"
+          },
+          {
+            "name": "buffer-equal-constant-time",
+            "method": "source-map-path"
+          },
+          {
+            "name": "call-bind-apply-helpers",
+            "method": "source-map-path"
+          },
+          {
+            "name": "combined-stream",
+            "method": "source-map-path"
+          },
+          {
+            "name": "dayjs",
+            "method": "source-map-path"
+          },
+          {
+            "name": "delayed-stream",
+            "method": "source-map-path"
+          },
+          {
+            "name": "dunder-proto",
+            "method": "source-map-path"
+          },
+          {
+            "name": "ecdsa-sig-formatter",
+            "method": "source-map-path"
+          },
+          {
+            "name": "es-define-property",
+            "method": "source-map-path"
+          },
+          {
+            "name": "es-errors",
+            "method": "source-map-path"
+          },
+          {
+            "name": "es-object-atoms",
+            "method": "source-map-path"
+          },
+          {
+            "name": "es-set-tostringtag",
+            "method": "source-map-path"
+          },
+          {
+            "name": "follow-redirects",
+            "method": "source-map-path"
+          },
+          {
+            "name": "form-data",
+            "method": "source-map-path"
+          },
+          {
+            "name": "function-bind",
+            "method": "source-map-path"
+          },
+          {
+            "name": "get-intrinsic",
+            "method": "source-map-path"
+          },
+          {
+            "name": "get-proto",
+            "method": "source-map-path"
+          },
+          {
+            "name": "gopd",
+            "method": "source-map-path"
+          },
+          {
+            "name": "has-symbols",
+            "method": "source-map-path"
+          },
+          {
+            "name": "has-tostringtag",
+            "method": "source-map-path"
+          },
+          {
+            "name": "hasown",
+            "method": "source-map-path"
+          },
+          {
+            "name": "jsonwebtoken",
+            "method": "source-map-path"
+          },
+          {
+            "name": "jwa",
+            "method": "source-map-path"
+          },
+          {
+            "name": "jws",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash",
+            "method": "legal-comments"
+          },
+          {
+            "name": "lodash.includes",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isboolean",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isinteger",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isnumber",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isplainobject",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isstring",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.once",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lru-cache",
+            "method": "source-map-path"
+          },
+          {
+            "name": "math-intrinsics",
+            "method": "source-map-path"
+          },
+          {
+            "name": "mime-db",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-types",
+            "method": "legal-comments"
+          },
+          {
+            "name": "ms",
+            "method": "source-map-path"
+          },
+          {
+            "name": "proxy-from-env",
+            "method": "source-map-path"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "legal-comments"
+          },
+          {
+            "name": "semver",
+            "method": "source-map-path"
+          },
+          {
+            "name": "uuid",
+            "method": "source-map-path"
+          },
+          {
+            "name": "yallist",
+            "method": "source-map-path"
+          },
+          {
+            "name": "zod",
+            "method": "source-map-path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-cjs-min-map",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "minified",
+          "large-code-file",
+          "many-version-literals",
+          "source-map"
+        ],
+        "recovered": [
+          {
+            "name": "asynckit",
+            "method": "source-map-path"
+          },
+          {
+            "name": "axios",
+            "method": "source-map-path"
+          },
+          {
+            "name": "buffer-equal-constant-time",
+            "method": "source-map-path"
+          },
+          {
+            "name": "call-bind-apply-helpers",
+            "method": "source-map-path"
+          },
+          {
+            "name": "combined-stream",
+            "method": "source-map-path"
+          },
+          {
+            "name": "dayjs",
+            "method": "source-map-path"
+          },
+          {
+            "name": "delayed-stream",
+            "method": "source-map-path"
+          },
+          {
+            "name": "dunder-proto",
+            "method": "source-map-path"
+          },
+          {
+            "name": "ecdsa-sig-formatter",
+            "method": "source-map-path"
+          },
+          {
+            "name": "es-define-property",
+            "method": "source-map-path"
+          },
+          {
+            "name": "es-errors",
+            "method": "source-map-path"
+          },
+          {
+            "name": "es-object-atoms",
+            "method": "source-map-path"
+          },
+          {
+            "name": "es-set-tostringtag",
+            "method": "source-map-path"
+          },
+          {
+            "name": "follow-redirects",
+            "method": "source-map-path"
+          },
+          {
+            "name": "form-data",
+            "method": "source-map-path"
+          },
+          {
+            "name": "function-bind",
+            "method": "source-map-path"
+          },
+          {
+            "name": "get-intrinsic",
+            "method": "source-map-path"
+          },
+          {
+            "name": "get-proto",
+            "method": "source-map-path"
+          },
+          {
+            "name": "gopd",
+            "method": "source-map-path"
+          },
+          {
+            "name": "has-symbols",
+            "method": "source-map-path"
+          },
+          {
+            "name": "has-tostringtag",
+            "method": "source-map-path"
+          },
+          {
+            "name": "hasown",
+            "method": "source-map-path"
+          },
+          {
+            "name": "jsonwebtoken",
+            "method": "source-map-path"
+          },
+          {
+            "name": "jwa",
+            "method": "source-map-path"
+          },
+          {
+            "name": "jws",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash",
+            "method": "legal-comments"
+          },
+          {
+            "name": "lodash.includes",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isboolean",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isinteger",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isnumber",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isplainobject",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.isstring",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lodash.once",
+            "method": "source-map-path"
+          },
+          {
+            "name": "lru-cache",
+            "method": "source-map-path"
+          },
+          {
+            "name": "math-intrinsics",
+            "method": "source-map-path"
+          },
+          {
+            "name": "mime-db",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-types",
+            "method": "legal-comments"
+          },
+          {
+            "name": "ms",
+            "method": "source-map-path"
+          },
+          {
+            "name": "proxy-from-env",
+            "method": "source-map-path"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "legal-comments"
+          },
+          {
+            "name": "semver",
+            "method": "source-map-path"
+          },
+          {
+            "name": "uuid",
+            "method": "source-map-path"
+          },
+          {
+            "name": "yallist",
+            "method": "source-map-path"
+          },
+          {
+            "name": "zod",
+            "method": "source-map-path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-cjs-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "minified",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "lodash",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-db",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-types",
+            "method": "legal-comments"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "legal-comments"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-cjs",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "node_modules-paths",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "asynckit",
+            "method": "path"
+          },
+          {
+            "name": "axios",
+            "method": "path"
+          },
+          {
+            "name": "buffer-equal-constant-time",
+            "method": "path"
+          },
+          {
+            "name": "call-bind-apply-helpers",
+            "method": "path"
+          },
+          {
+            "name": "combined-stream",
+            "method": "path"
+          },
+          {
+            "name": "dayjs",
+            "method": "path"
+          },
+          {
+            "name": "delayed-stream",
+            "method": "path"
+          },
+          {
+            "name": "dunder-proto",
+            "method": "path"
+          },
+          {
+            "name": "ecdsa-sig-formatter",
+            "method": "path"
+          },
+          {
+            "name": "es-define-property",
+            "method": "path"
+          },
+          {
+            "name": "es-errors",
+            "method": "path"
+          },
+          {
+            "name": "es-object-atoms",
+            "method": "path"
+          },
+          {
+            "name": "es-set-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "follow-redirects",
+            "method": "path"
+          },
+          {
+            "name": "form-data",
+            "method": "path"
+          },
+          {
+            "name": "function-bind",
+            "method": "path"
+          },
+          {
+            "name": "get-intrinsic",
+            "method": "path"
+          },
+          {
+            "name": "get-proto",
+            "method": "path"
+          },
+          {
+            "name": "gopd",
+            "method": "path"
+          },
+          {
+            "name": "has-symbols",
+            "method": "path"
+          },
+          {
+            "name": "has-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "hasown",
+            "method": "path"
+          },
+          {
+            "name": "jsonwebtoken",
+            "method": "path"
+          },
+          {
+            "name": "jwa",
+            "method": "path"
+          },
+          {
+            "name": "jws",
+            "method": "path"
+          },
+          {
+            "name": "lodash",
+            "method": "path"
+          },
+          {
+            "name": "lodash.includes",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isboolean",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isinteger",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isnumber",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isplainobject",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isstring",
+            "method": "path"
+          },
+          {
+            "name": "lodash.once",
+            "method": "path"
+          },
+          {
+            "name": "lru-cache",
+            "method": "path"
+          },
+          {
+            "name": "math-intrinsics",
+            "method": "path"
+          },
+          {
+            "name": "mime-db",
+            "method": "path"
+          },
+          {
+            "name": "mime-types",
+            "method": "path"
+          },
+          {
+            "name": "ms",
+            "method": "path"
+          },
+          {
+            "name": "proxy-from-env",
+            "method": "path"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "path"
+          },
+          {
+            "name": "semver",
+            "method": "path"
+          },
+          {
+            "name": "uuid",
+            "method": "path"
+          },
+          {
+            "name": "yallist",
+            "method": "path"
+          },
+          {
+            "name": "zod",
+            "method": "path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-esm-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "minified",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "lodash",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-db",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-types",
+            "method": "legal-comments"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "legal-comments"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-esm",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "node_modules-paths",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "asynckit",
+            "method": "path"
+          },
+          {
+            "name": "axios",
+            "method": "path"
+          },
+          {
+            "name": "buffer-equal-constant-time",
+            "method": "path"
+          },
+          {
+            "name": "call-bind-apply-helpers",
+            "method": "path"
+          },
+          {
+            "name": "combined-stream",
+            "method": "path"
+          },
+          {
+            "name": "dayjs",
+            "method": "path"
+          },
+          {
+            "name": "delayed-stream",
+            "method": "path"
+          },
+          {
+            "name": "dunder-proto",
+            "method": "path"
+          },
+          {
+            "name": "ecdsa-sig-formatter",
+            "method": "path"
+          },
+          {
+            "name": "es-define-property",
+            "method": "path"
+          },
+          {
+            "name": "es-errors",
+            "method": "path"
+          },
+          {
+            "name": "es-object-atoms",
+            "method": "path"
+          },
+          {
+            "name": "es-set-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "follow-redirects",
+            "method": "path"
+          },
+          {
+            "name": "form-data",
+            "method": "path"
+          },
+          {
+            "name": "function-bind",
+            "method": "path"
+          },
+          {
+            "name": "get-intrinsic",
+            "method": "path"
+          },
+          {
+            "name": "get-proto",
+            "method": "path"
+          },
+          {
+            "name": "gopd",
+            "method": "path"
+          },
+          {
+            "name": "has-symbols",
+            "method": "path"
+          },
+          {
+            "name": "has-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "hasown",
+            "method": "path"
+          },
+          {
+            "name": "jsonwebtoken",
+            "method": "path"
+          },
+          {
+            "name": "jwa",
+            "method": "path"
+          },
+          {
+            "name": "jws",
+            "method": "path"
+          },
+          {
+            "name": "lodash",
+            "method": "path"
+          },
+          {
+            "name": "lodash.includes",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isboolean",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isinteger",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isnumber",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isplainobject",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isstring",
+            "method": "path"
+          },
+          {
+            "name": "lodash.once",
+            "method": "path"
+          },
+          {
+            "name": "lru-cache",
+            "method": "path"
+          },
+          {
+            "name": "math-intrinsics",
+            "method": "path"
+          },
+          {
+            "name": "mime-db",
+            "method": "path"
+          },
+          {
+            "name": "mime-types",
+            "method": "path"
+          },
+          {
+            "name": "ms",
+            "method": "path"
+          },
+          {
+            "name": "proxy-from-env",
+            "method": "path"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "path"
+          },
+          {
+            "name": "semver",
+            "method": "path"
+          },
+          {
+            "name": "uuid",
+            "method": "path"
+          },
+          {
+            "name": "yallist",
+            "method": "path"
+          },
+          {
+            "name": "zod",
+            "method": "path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-esmonly-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 4,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.mjs",
+        "signals": [
+          "minified"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-esmonly",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 4,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.mjs",
+        "signals": [
+          "esbuild-legal-block",
+          "node_modules-paths"
+        ],
+        "recovered": [
+          {
+            "name": "date-fns",
+            "method": "path"
+          },
+          {
+            "name": "lodash-es",
+            "method": "path"
+          },
+          {
+            "name": "nanoid",
+            "method": "path"
+          },
+          {
+            "name": "uuid",
+            "method": "path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-min-legal-none",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "minified",
+          "large-code-file",
+          "many-version-literals"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-partial",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 2,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "minified",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "lodash",
+            "method": "legal-comments"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "legal-comments"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-pnpm-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "minified",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "lodash",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-db",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-types",
+            "method": "legal-comments"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "legal-comments"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-pnpm",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 45,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "node_modules-paths",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "asynckit",
+            "version": "0.4.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "axios",
+            "version": "1.6.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "buffer-equal-constant-time",
+            "version": "1.0.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "call-bind-apply-helpers",
+            "version": "1.0.2",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "combined-stream",
+            "version": "1.0.8",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "dayjs",
+            "version": "1.11.10",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "delayed-stream",
+            "version": "1.0.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "dunder-proto",
+            "version": "1.0.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "ecdsa-sig-formatter",
+            "version": "1.0.11",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "es-define-property",
+            "version": "1.0.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "es-errors",
+            "version": "1.3.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "es-object-atoms",
+            "version": "1.1.2",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "es-set-tostringtag",
+            "version": "2.1.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "follow-redirects",
+            "version": "1.16.3",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "form-data",
+            "version": "4.0.7",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "function-bind",
+            "version": "1.1.2",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "get-intrinsic",
+            "version": "1.3.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "get-proto",
+            "version": "1.0.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "gopd",
+            "version": "1.2.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "has-symbols",
+            "version": "1.1.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "has-tostringtag",
+            "version": "1.0.2",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "hasown",
+            "version": "2.0.4",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "jsonwebtoken",
+            "version": "8.5.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "jwa",
+            "version": "1.4.2",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "jws",
+            "version": "3.2.3",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lodash.includes",
+            "version": "4.3.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lodash.isboolean",
+            "version": "3.0.3",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lodash.isinteger",
+            "version": "4.0.4",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lodash.isnumber",
+            "version": "3.0.3",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lodash.isplainobject",
+            "version": "4.0.6",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lodash.isstring",
+            "version": "4.0.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lodash.once",
+            "version": "4.1.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lodash",
+            "version": "4.17.20",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "lru-cache",
+            "version": "6.0.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "math-intrinsics",
+            "version": "1.1.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "mime-db",
+            "version": "1.52.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "mime-types",
+            "version": "2.1.35",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "ms",
+            "version": "2.1.3",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "proxy-from-env",
+            "version": "1.1.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "safe-buffer",
+            "version": "5.2.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "semver",
+            "version": "5.7.3",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "semver",
+            "version": "7.5.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "uuid",
+            "version": "9.0.1",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "yallist",
+            "version": "4.0.0",
+            "method": "pnpm-path"
+          },
+          {
+            "name": "zod",
+            "version": "3.22.2",
+            "method": "pnpm-path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-esbuild-sam-default",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "minified",
+          "large-code-file",
+          "many-version-literals"
+        ],
+        "recovered": [
+          {
+            "name": "lodash",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-db",
+            "method": "legal-comments"
+          },
+          {
+            "name": "mime-types",
+            "method": "legal-comments"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "legal-comments"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-rollup-esmonly-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 4,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.mjs",
+        "signals": [
+          "minified"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-rollup-esmonly",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 4,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.mjs",
+        "signals": [
+          "large-code-file"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-rollup-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "rollup-commonjs-global",
+          "minified",
+          "large-code-file",
+          "many-version-literals"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-rollup",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 1,
+    "versionsRecovered": 0,
+    "wrongVersions": 1,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "rollup-commonjs-global",
+          "minified",
+          "large-code-file"
+        ],
+        "recovered": [
+          {
+            "name": "lodash",
+            "version": "3.0.3",
+            "method": "banner"
+          },
+          {
+            "name": "lodash",
+            "version": "4.0.1",
+            "method": "banner"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-webpack-development",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 1,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "webpack-require",
+          "node_modules-paths",
+          "minified",
+          "large-code-file"
+        ],
+        "recovered": [
+          {
+            "name": "asynckit",
+            "method": "path"
+          },
+          {
+            "name": "axios",
+            "method": "path"
+          },
+          {
+            "name": "buffer-equal-constant-time",
+            "method": "path"
+          },
+          {
+            "name": "call-bind-apply-helpers",
+            "method": "path"
+          },
+          {
+            "name": "combined-stream",
+            "method": "path"
+          },
+          {
+            "name": "dayjs",
+            "method": "path"
+          },
+          {
+            "name": "delayed-stream",
+            "method": "path"
+          },
+          {
+            "name": "dunder-proto",
+            "method": "path"
+          },
+          {
+            "name": "ecdsa-sig-formatter",
+            "method": "path"
+          },
+          {
+            "name": "es-define-property",
+            "method": "path"
+          },
+          {
+            "name": "es-errors",
+            "method": "path"
+          },
+          {
+            "name": "es-object-atoms",
+            "method": "path"
+          },
+          {
+            "name": "es-set-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "follow-redirects",
+            "method": "path"
+          },
+          {
+            "name": "form-data",
+            "method": "path"
+          },
+          {
+            "name": "function-bind",
+            "method": "path"
+          },
+          {
+            "name": "get-intrinsic",
+            "method": "path"
+          },
+          {
+            "name": "get-proto",
+            "method": "path"
+          },
+          {
+            "name": "gopd",
+            "method": "path"
+          },
+          {
+            "name": "has-symbols",
+            "method": "path"
+          },
+          {
+            "name": "has-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "hasown",
+            "method": "path"
+          },
+          {
+            "name": "jsonwebtoken",
+            "method": "path"
+          },
+          {
+            "name": "jwa",
+            "method": "path"
+          },
+          {
+            "name": "jws",
+            "method": "path"
+          },
+          {
+            "name": "lodash.includes",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isboolean",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isinteger",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isnumber",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isplainobject",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isstring",
+            "method": "path"
+          },
+          {
+            "name": "lodash.once",
+            "method": "path"
+          },
+          {
+            "name": "lodash",
+            "version": "3.0.3",
+            "method": "banner"
+          },
+          {
+            "name": "lodash",
+            "version": "4.0.1",
+            "method": "banner"
+          },
+          {
+            "name": "lru-cache",
+            "method": "path"
+          },
+          {
+            "name": "math-intrinsics",
+            "method": "path"
+          },
+          {
+            "name": "mime-db",
+            "method": "path"
+          },
+          {
+            "name": "mime-types",
+            "method": "path"
+          },
+          {
+            "name": "ms",
+            "method": "path"
+          },
+          {
+            "name": "proxy-from-env",
+            "method": "path"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "path"
+          },
+          {
+            "name": "semver",
+            "method": "path"
+          },
+          {
+            "name": "uuid",
+            "method": "path"
+          },
+          {
+            "name": "yallist",
+            "method": "path"
+          },
+          {
+            "name": "zod",
+            "method": "path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bundled-webpack-production",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 2,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "webpack-license-banner",
+          "webpack-module-map",
+          "minified",
+          "large-code-file",
+          "webpack-license-file"
+        ],
+        "recovered": [
+          {
+            "name": "mime-db",
+            "method": "license-file"
+          },
+          {
+            "name": "mime-types",
+            "method": "license-file"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "clean-go-bootstrap",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-data-module",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-firstparty",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-function",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-handler-only",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-layer-versioned",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-layer",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-tsc",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-firstparty",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-function",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-handler-only",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-layer-shared",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-layer-site",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-layer",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-clean-function",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 16,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-clean-large-firstparty",
+    "kind": "clean",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": false,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "minified",
+          "large-code-file"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "holdout-clean-tsc-multi",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-ncc-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 13,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "minified",
+          "large-code-file"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "holdout-ncc",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 13,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "large-code-file"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "holdout-tsup-cjs",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 13,
+    "namesRecovered": 13,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "handler.js",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "node_modules-paths",
+          "minified",
+          "large-code-file"
+        ],
+        "recovered": [
+          {
+            "name": "@middy/core",
+            "method": "path"
+          },
+          {
+            "name": "ajv",
+            "method": "path"
+          },
+          {
+            "name": "fast-deep-equal",
+            "method": "path"
+          },
+          {
+            "name": "fast-xml-parser",
+            "method": "path"
+          },
+          {
+            "name": "hono",
+            "method": "path"
+          },
+          {
+            "name": "jose",
+            "method": "path"
+          },
+          {
+            "name": "json-schema-traverse",
+            "method": "path"
+          },
+          {
+            "name": "property-expr",
+            "method": "path"
+          },
+          {
+            "name": "strnum",
+            "method": "path"
+          },
+          {
+            "name": "tiny-case",
+            "method": "path"
+          },
+          {
+            "name": "toposort",
+            "method": "path"
+          },
+          {
+            "name": "uri-js",
+            "method": "path"
+          },
+          {
+            "name": "yup",
+            "method": "path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "holdout-tsup-esm-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 13,
+    "namesRecovered": 1,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "handler.mjs",
+        "signals": [
+          "esbuild-cjs-wrapper",
+          "esbuild-legal-block",
+          "minified",
+          "large-code-file"
+        ],
+        "recovered": [
+          {
+            "name": "uri-js",
+            "method": "legal-comments"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "opaque-node-sea",
+    "kind": "opaque-binary",
+    "flagged": [
+      "opaque-binary"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "opaque-binary",
+        "path": "bootstrap",
+        "subKind": "node-sea",
+        "signals": [
+          "native-code"
+        ],
+        "recovered": [
+          {
+            "name": "amaro",
+            "version": "0.3.0",
+            "method": "banner"
+          },
+          {
+            "name": "asynckit",
+            "method": "path"
+          },
+          {
+            "name": "axios",
+            "method": "path"
+          },
+          {
+            "name": "balanced-match",
+            "method": "path"
+          },
+          {
+            "name": "brace-expansion",
+            "method": "path"
+          },
+          {
+            "name": "buffer-equal-constant-time",
+            "method": "path"
+          },
+          {
+            "name": "call-bind-apply-helpers",
+            "method": "path"
+          },
+          {
+            "name": "combined-stream",
+            "method": "path"
+          },
+          {
+            "name": "dayjs",
+            "method": "path"
+          },
+          {
+            "name": "delayed-stream",
+            "method": "path"
+          },
+          {
+            "name": "dunder-proto",
+            "method": "path"
+          },
+          {
+            "name": "ecdsa-sig-formatter",
+            "method": "path"
+          },
+          {
+            "name": "es-define-property",
+            "method": "path"
+          },
+          {
+            "name": "es-errors",
+            "method": "path"
+          },
+          {
+            "name": "es-object-atoms",
+            "method": "path"
+          },
+          {
+            "name": "es-set-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "follow-redirects",
+            "method": "path"
+          },
+          {
+            "name": "form-data",
+            "method": "path"
+          },
+          {
+            "name": "function-bind",
+            "method": "path"
+          },
+          {
+            "name": "get-intrinsic",
+            "method": "path"
+          },
+          {
+            "name": "get-proto",
+            "method": "path"
+          },
+          {
+            "name": "gopd",
+            "method": "path"
+          },
+          {
+            "name": "has-symbols",
+            "method": "path"
+          },
+          {
+            "name": "has-tostringtag",
+            "method": "path"
+          },
+          {
+            "name": "hasown",
+            "method": "path"
+          },
+          {
+            "name": "jsonwebtoken",
+            "method": "path"
+          },
+          {
+            "name": "jwa",
+            "method": "path"
+          },
+          {
+            "name": "jws",
+            "method": "path"
+          },
+          {
+            "name": "lodash",
+            "method": "path"
+          },
+          {
+            "name": "lodash.includes",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isboolean",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isinteger",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isnumber",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isplainobject",
+            "method": "path"
+          },
+          {
+            "name": "lodash.isstring",
+            "method": "path"
+          },
+          {
+            "name": "lodash.once",
+            "method": "path"
+          },
+          {
+            "name": "lru-cache",
+            "method": "path"
+          },
+          {
+            "name": "math-intrinsics",
+            "method": "path"
+          },
+          {
+            "name": "mime-db",
+            "method": "path"
+          },
+          {
+            "name": "mime-types",
+            "method": "path"
+          },
+          {
+            "name": "ms",
+            "method": "path"
+          },
+          {
+            "name": "proxy-from-env",
+            "method": "path"
+          },
+          {
+            "name": "safe-buffer",
+            "method": "path"
+          },
+          {
+            "name": "semver",
+            "method": "path"
+          },
+          {
+            "name": "uuid",
+            "method": "path"
+          },
+          {
+            "name": "yallist",
+            "method": "path"
+          },
+          {
+            "name": "zod",
+            "method": "path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "stripped-python-layer",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 10,
+    "versionsRecovered": 8,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "stripped-python",
+        "path": "python/",
+        "signals": [
+          "extension-module",
+          "package-data",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "python",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/annotated_types/",
+        "signals": [
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "annotated_types",
+            "version": "0.8.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/certifi/",
+        "signals": [
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "certifi",
+            "version": "2026.11.20",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/charset_normalizer/",
+        "signals": [
+          "extension-module",
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "charset_normalizer",
+            "version": "3.5.3",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/idna/",
+        "signals": [
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "idna",
+            "version": "3.22",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/jinja2/",
+        "signals": [
+          "py.typed",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "jinja2",
+            "version": "3.1.2",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/markupsafe/",
+        "signals": [
+          "extension-module",
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "markupsafe",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/pydantic/",
+        "signals": [
+          "py.typed",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "pydantic",
+            "version": "2.5.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/pydantic_core/",
+        "signals": [
+          "extension-module",
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "pydantic_core",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/requests/",
+        "signals": [
+          "__version__.py",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "requests",
+            "version": "2.31.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/urllib3/",
+        "signals": [
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "urllib3",
+            "version": "1.26.18",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "python/yaml/",
+        "signals": [
+          "extension-module",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "yaml",
+            "version": "6.0.1",
+            "method": "import-name"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "stripped-python-no-dist-info",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 10,
+    "versionsRecovered": 8,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "stripped-python",
+        "path": "annotated_types/",
+        "signals": [
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "annotated_types",
+            "version": "0.8.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "certifi/",
+        "signals": [
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "certifi",
+            "version": "2026.11.20",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "charset_normalizer/",
+        "signals": [
+          "extension-module",
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "charset_normalizer",
+            "version": "3.5.3",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "idna/",
+        "signals": [
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "idna",
+            "version": "3.22",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "jinja2/",
+        "signals": [
+          "py.typed",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "jinja2",
+            "version": "3.1.2",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "markupsafe/",
+        "signals": [
+          "extension-module",
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "markupsafe",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "pydantic/",
+        "signals": [
+          "py.typed",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "pydantic",
+            "version": "2.5.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "pydantic_core/",
+        "signals": [
+          "extension-module",
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "pydantic_core",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "requests/",
+        "signals": [
+          "__version__.py",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "requests",
+            "version": "2.31.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "urllib3/",
+        "signals": [
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "urllib3",
+            "version": "1.26.18",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "yaml/",
+        "signals": [
+          "extension-module",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "yaml",
+            "version": "6.0.1",
+            "method": "import-name"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "stripped-python-partial",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 1,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "stripped-python",
+        "path": "yaml/",
+        "signals": [
+          "extension-module",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "yaml",
+            "version": "6.0.1",
+            "method": "import-name"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "stripped-python-pure",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 3,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "stripped-python",
+        "path": "dateutil/",
+        "signals": [
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "dateutil",
+            "version": "2.8.2",
+            "method": "import-name"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "stripped-python-slim",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 10,
+    "versionsRecovered": 8,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "stripped-python",
+        "path": "annotated_types/",
+        "signals": [
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "annotated_types",
+            "version": "0.8.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "certifi/",
+        "signals": [
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "certifi",
+            "version": "2026.11.20",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "charset_normalizer/",
+        "signals": [
+          "extension-module",
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "charset_normalizer",
+            "version": "3.5.3",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "idna/",
+        "signals": [
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "idna",
+            "version": "3.22",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "jinja2/",
+        "signals": [
+          "py.typed",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "jinja2",
+            "version": "3.1.2",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "markupsafe/",
+        "signals": [
+          "extension-module",
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "markupsafe",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "pydantic/",
+        "signals": [
+          "py.typed",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "pydantic",
+            "version": "2.5.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "pydantic_core/",
+        "signals": [
+          "extension-module",
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "pydantic_core",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "requests/",
+        "signals": [
+          "__version__.py",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "requests",
+            "version": "2.31.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "urllib3/",
+        "signals": [
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "urllib3",
+            "version": "1.26.18",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "yaml/",
+        "signals": [
+          "extension-module",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "yaml",
+            "version": "6.0.1",
+            "method": "import-name"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "stripped-python-vendored",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 10,
+    "versionsRecovered": 8,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "stripped-python",
+        "path": "vendor/",
+        "signals": [
+          "extension-module",
+          "package-data",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "vendor",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/annotated_types/",
+        "signals": [
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "annotated_types",
+            "version": "0.8.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/certifi/",
+        "signals": [
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "certifi",
+            "version": "2026.11.20",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/charset_normalizer/",
+        "signals": [
+          "extension-module",
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "charset_normalizer",
+            "version": "3.5.3",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/idna/",
+        "signals": [
+          "py.typed"
+        ],
+        "recovered": [
+          {
+            "name": "idna",
+            "version": "3.22",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/jinja2/",
+        "signals": [
+          "py.typed",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "jinja2",
+            "version": "3.1.2",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/markupsafe/",
+        "signals": [
+          "extension-module",
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "markupsafe",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/pydantic/",
+        "signals": [
+          "py.typed",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "pydantic",
+            "version": "2.5.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/pydantic_core/",
+        "signals": [
+          "extension-module",
+          "py.typed",
+          "package-data"
+        ],
+        "recovered": [
+          {
+            "name": "pydantic_core",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/requests/",
+        "signals": [
+          "__version__.py",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "requests",
+            "version": "2.31.0",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/urllib3/",
+        "signals": [
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "urllib3",
+            "version": "1.26.18",
+            "method": "import-name"
+          }
+        ]
+      },
+      {
+        "kind": "stripped-python",
+        "path": "vendor/yaml/",
+        "signals": [
+          "extension-module",
+          "large-package"
+        ],
+        "recovered": [
+          {
+            "name": "yaml",
+            "version": "6.0.1",
+            "method": "import-name"
+          }
+        ]
+      }
+    ]
+  }
+]

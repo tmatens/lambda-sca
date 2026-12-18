@@ -1,0 +1,13 @@
+{
+  "name": "lsca-corpus-app-esm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Spike A corpus: ESM-only dependencies, so no CommonJS wrapper survives bundling.",
+  "dependencies": {
+    "date-fns": "3.6.0",
+    "lodash-es": "4.17.20",
+    "nanoid": "3.3.6",
+    "uuid": "9.0.1"
+  }
+}

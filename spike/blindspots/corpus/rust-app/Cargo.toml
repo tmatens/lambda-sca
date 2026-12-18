@@ -1,0 +1,11 @@
+# Spike A corpus: a Rust bootstrap binary built without cargo-auditable.
+[package]
+name = "bootstrap"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+serde_json = "=1.0.108"
+
+[profile.release]
+strip = true

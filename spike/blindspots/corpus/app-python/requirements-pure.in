@@ -1,0 +1,4 @@
+# Small pure-Python packages: no extension modules, no py.typed.
+six==1.16.0
+jmespath==1.0.1
+python-dateutil==2.8.2

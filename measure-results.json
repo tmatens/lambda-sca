@@ -1,0 +1,556 @@
+[
+  {
+    "name": "bundled-esbuild-cdk-default",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-cjs-min-inline-map",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-cjs-min-map",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-cjs-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-cjs",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-esm-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-esm",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-esmonly-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 4,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-esmonly",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 4,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-min-legal-none",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-partial",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 2,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-pnpm-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-pnpm",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 45,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-esbuild-sam-default",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 4,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-rollup-esmonly-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 4,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-rollup-esmonly",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 4,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-rollup-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "bundled-rollup",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 1,
+    "versionsRecovered": 0,
+    "wrongVersions": 1
+  },
+  {
+    "name": "bundled-webpack-development",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 1
+  },
+  {
+    "name": "bundled-webpack-production",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 2,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-go-bootstrap",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-data-module",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-firstparty",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-function",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-handler-only",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-layer-versioned",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-layer",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-node-tsc",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-firstparty",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-function",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-handler-only",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-layer-shared",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-layer-site",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "clean-python-layer",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-clean-function",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 16,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-clean-large-firstparty",
+    "kind": "clean",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": false,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0,
+    "findings": [
+      {
+        "kind": "bundled-js",
+        "path": "index.js",
+        "signals": [
+          "minified",
+          "large-code-file"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "holdout-clean-tsc-multi",
+    "kind": "clean",
+    "flagged": null,
+    "correct": true,
+    "truth": 0,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-ncc-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 13,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-ncc",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 13,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-tsup-cjs",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 13,
+    "namesRecovered": 13,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "holdout-tsup-esm-min",
+    "kind": "bundled-js",
+    "flagged": [
+      "bundled-js"
+    ],
+    "correct": true,
+    "truth": 13,
+    "namesRecovered": 1,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "opaque-node-sea",
+    "kind": "opaque-binary",
+    "flagged": [
+      "opaque-binary"
+    ],
+    "correct": true,
+    "truth": 45,
+    "namesRecovered": 45,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "stripped-python-layer",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 10,
+    "versionsRecovered": 8,
+    "wrongVersions": 0
+  },
+  {
+    "name": "stripped-python-no-dist-info",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 10,
+    "versionsRecovered": 8,
+    "wrongVersions": 0
+  },
+  {
+    "name": "stripped-python-partial",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 1,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "stripped-python-pure",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 3,
+    "namesRecovered": 0,
+    "versionsRecovered": 0,
+    "wrongVersions": 0
+  },
+  {
+    "name": "stripped-python-slim",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 10,
+    "versionsRecovered": 8,
+    "wrongVersions": 0
+  },
+  {
+    "name": "stripped-python-vendored",
+    "kind": "stripped-python",
+    "flagged": [
+      "stripped-python"
+    ],
+    "correct": true,
+    "truth": 12,
+    "namesRecovered": 10,
+    "versionsRecovered": 8,
+    "wrongVersions": 0
+  }
+]
