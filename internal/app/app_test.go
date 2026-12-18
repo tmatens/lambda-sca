@@ -1,0 +1,118 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tmatens/lambda-sca/internal/archive"
+	"github.com/tmatens/lambda-sca/internal/db"
+	"github.com/tmatens/lambda-sca/internal/dbtest"
+	"github.com/tmatens/lambda-sca/internal/fixturegen"
+	"github.com/tmatens/lambda-sca/internal/input"
+	"github.com/tmatens/lambda-sca/internal/nettest"
+	"github.com/tmatens/lambda-sca/internal/report"
+)
+
+var update = flag.Bool("update-golden", false, "rewrite golden files")
+
+func pyMeta(name, version string) []fixturegen.Entry {
+	dir := strings.ReplaceAll(name, "-", "_") + "-" + version + ".dist-info/"
+	return []fixturegen.Entry{
+		fixturegen.File(dir+"METADATA", "Metadata-Version: 2.1\nName: "+name+"\nVersion: "+version+"\n"),
+		fixturegen.File(dir+"RECORD", ""),
+	}
+}
+
+func prefixed(prefix string, es []fixturegen.Entry) []fixturegen.Entry {
+	out := make([]fixturegen.Entry, len(es))
+	for i, e := range es {
+		e.Name = prefix + e.Name
+		out[i] = e
+	}
+	return out
+}
+
+// minified is a bundle with an inlined package.json for a fixture package.
+func minified() string {
+	var b strings.Builder
+	b.WriteString(`var p={name:"lsca-fixture-npm",version:"1.1.0"};`)
+	for i := 0; b.Len() < 30<<10; i++ {
+		b.WriteString("var a=function(e){return e};")
+	}
+	return b.String()
+}
+
+func write(t *testing.T, dir, name string, data []byte) string {
+	t.Helper()
+	p := filepath.Join(dir, name)
+	if err := os.WriteFile(p, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// TestScanGolden runs a full scan over fixture artifacts against the test
+// database, with the network denied, and compares the JSON report with a
+// golden file.
+func TestScanGolden(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	fn := write(t, in, "function.zip", fixturegen.ZIP(append(append(
+		pyMeta("lsca-fixture-py", "1.0.0"), // vulnerable, in the function: loaded
+		fixturegen.File("lambda_function.py", "import lsca_fixture_py\n"),
+		fixturegen.File("lib/handler.js", minified())), // bundle: inferred npm finding
+		fixturegen.Symlink("config", "/etc/passwd"))...))
+	layer := write(t, in, "layer.zip", fixturegen.ZIP(
+		prefixed("python/", pyMeta("lsca-fixture-py", "1.2.0"))..., // fixed, shadowed by the function's copy
+	))
+
+	r, err := Scan(context.Background(), Options{
+		Source:      input.LocalSource{Function: fn, Layers: []string{"deps-layer=" + layer}, Runtime: "python3.12"},
+		Limits:      archive.DefaultLimits(),
+		DB:          db.Config{Root: dbtest.Build(t)},
+		ToolVersion: "test",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Complete {
+		t.Error("a scan with blind spots reported complete")
+	}
+	r.Database.Built = time.Time{} // Grype stamps the wall clock
+	var got bytes.Buffer
+	if err := report.WriteJSON(&got, r); err != nil {
+		t.Fatal(err)
+	}
+	golden := filepath.Join("testdata", "scan.golden.json")
+	if *update {
+		if err := os.WriteFile(golden, got.Bytes(), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("%v (run with -update-golden to create it); got:\n%s", err, got.String())
+	}
+	if !bytes.Equal(got.Bytes(), want) {
+		t.Errorf("report differs from %s; got:\n%s", golden, got.String())
+	}
+}
+
+func TestScanRefusesWithoutDatabase(t *testing.T) {
+	in := t.TempDir()
+	fn := write(t, in, "function.zip", fixturegen.ZIP(fixturegen.File("a.py", "")))
+	_, err := Scan(context.Background(), Options{
+		Source: input.LocalSource{Function: fn, Runtime: "python3.12"},
+		Limits: archive.DefaultLimits(),
+		DB:     db.Config{Root: t.TempDir()},
+	})
+	if err == nil || !strings.Contains(err.Error(), "no vulnerability database") {
+		t.Fatalf("err = %v", err)
+	}
+}

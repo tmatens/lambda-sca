@@ -6,10 +6,11 @@ package input
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/tmatens/lambda-sca/internal/errs"
 )
 
 // MaxLayers is Lambda's limit on layers per function. More is accepted and
@@ -51,10 +52,10 @@ type LocalSource struct {
 // Artifacts validates the local paths and returns the set.
 func (s LocalSource) Artifacts(_ context.Context) (ArtifactSet, error) {
 	if s.Function == "" {
-		return ArtifactSet{}, errors.New("no function archive given")
+		return ArtifactSet{}, fmt.Errorf("%w: no function archive given", errs.ErrInput)
 	}
 	if s.Runtime == "" {
-		return ArtifactSet{}, errors.New("no runtime given")
+		return ArtifactSet{}, fmt.Errorf("%w: no runtime given", errs.ErrInput)
 	}
 	fn, err := local(s.Function, "")
 	if err != nil {
@@ -95,10 +96,10 @@ func cutName(s string) (string, string, bool) {
 func local(path, name string) (Archive, error) {
 	st, err := os.Stat(path)
 	if err != nil {
-		return Archive{}, fmt.Errorf("input %s: %w", path, err)
+		return Archive{}, fmt.Errorf("%w: %s: %w", errs.ErrInput, path, err)
 	}
 	if !st.Mode().IsRegular() {
-		return Archive{}, fmt.Errorf("input %s: not a regular file", path)
+		return Archive{}, fmt.Errorf("%w: %s: not a regular file", errs.ErrInput, path)
 	}
 	if name == "" {
 		name = filepath.Base(path)

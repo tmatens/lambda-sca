@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/tmatens/lambda-sca/internal/errs"
 )
 
 //go:embed model.json
@@ -221,7 +223,7 @@ func (m *modelFile) validate() error {
 func Lookup(id string) (Runtime, error) {
 	r, ok := model.byID[id]
 	if !ok {
-		return Runtime{}, fmt.Errorf("unknown runtime %q; see 'lambda-sca runtimes' for the list", id)
+		return Runtime{}, fmt.Errorf("%w: unknown runtime %q; see 'lambda-sca runtimes' for the list", errs.ErrInput, id)
 	}
 	return r, nil
 }

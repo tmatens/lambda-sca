@@ -1,0 +1,191 @@
+// Package db manages the local vulnerability database: where it lives,
+// whether it is fresh enough to scan with, and how it is updated or
+// imported (ADR-0011). Grype opens and validates the files; the staleness
+// decision is lambda-sca's, with an injectable clock, because Grype's own
+// age check reads the wall clock and cannot be tested.
+//
+// Update is the only network operation in lambda-sca (ADR-0020).
+package db
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"time"
+
+	"github.com/anchore/clio"
+	v6 "github.com/anchore/grype/grype/db/v6"
+	v6dist "github.com/anchore/grype/grype/db/v6/distribution"
+	v6inst "github.com/anchore/grype/grype/db/v6/installation"
+	"github.com/anchore/grype/grype/vulnerability"
+
+	"github.com/tmatens/lambda-sca/internal/errs"
+)
+
+// DefaultMaxAge is how old a database may be before a scan refuses it.
+// Grype's own default is five days; lambda-sca matches it.
+const DefaultMaxAge = 5 * 24 * time.Hour
+
+// Error classes, shared with the CLI through internal/errs.
+var (
+	ErrNoDatabase = errs.ErrNoDatabase
+	ErrStale      = errs.ErrStale
+)
+
+// Config locates and judges the database.
+type Config struct {
+	// Root is the directory holding the database. Grype keeps each schema
+	// in a numbered subdirectory.
+	Root string
+	// MaxAge is the oldest a database may be. Zero means DefaultMaxAge;
+	// negative disables the check.
+	MaxAge time.Duration
+	// Now returns the current time. Nil means time.Now.
+	Now func() time.Time
+	// UpdateURL overrides where Update looks for the latest database.
+	UpdateURL string
+}
+
+// DefaultRoot is the per-user cache directory.
+func DefaultRoot() (string, error) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "lambda-sca", "db"), nil
+}
+
+// Status describes the installed database.
+type Status struct {
+	Path      string        `json:"path"`
+	Schema    string        `json:"schema"`
+	Built     time.Time     `json:"built"`
+	Age       time.Duration `json:"age"`
+	MaxAge    time.Duration `json:"maxAge"`
+	Stale     bool          `json:"stale"`
+	Source    string        `json:"source,omitempty"`
+	Installed bool          `json:"installed"`
+}
+
+func (c Config) now() time.Time {
+	if c.Now != nil {
+		return c.Now()
+	}
+	return time.Now()
+}
+
+func (c Config) maxAge() time.Duration {
+	if c.MaxAge == 0 {
+		return DefaultMaxAge
+	}
+	return c.MaxAge
+}
+
+var id = clio.Identification{Name: "lambda-sca", Version: "unknown"}
+
+func (c Config) install() v6inst.Config {
+	cfg := v6inst.DefaultConfig(id)
+	cfg.DBRootDir = c.Root
+	cfg.ValidateAge = false // decided here, with an injectable clock
+	cfg.ValidateChecksum = true
+	return cfg
+}
+
+func (c Config) curator(network bool) (v6.Curator, error) {
+	var client v6dist.Client
+	if network {
+		dist := v6dist.DefaultConfig()
+		dist.ID = id
+		if c.UpdateURL != "" {
+			dist.LatestURL = c.UpdateURL
+		}
+		cl, err := v6dist.NewClient(dist)
+		if err != nil {
+			return nil, err
+		}
+		client = cl
+	}
+	return v6inst.NewCurator(c.install(), client)
+}
+
+// Status reports on the installed database without opening it for queries.
+func (c Config) Status() (Status, error) {
+	cur, err := c.curator(false)
+	if err != nil {
+		return Status{}, err
+	}
+	s := cur.Status()
+	st := Status{Path: s.Path, MaxAge: c.maxAge(), Source: s.From}
+	if s.Error != nil {
+		if _, statErr := os.Stat(s.Path); errors.Is(statErr, os.ErrNotExist) {
+			return st, nil
+		}
+		return st, fmt.Errorf("vulnerability database at %s: %w", s.Path, s.Error)
+	}
+	st.Installed = true
+	st.Schema = s.SchemaVersion
+	st.Built = s.Built.UTC()
+	st.Age = c.now().Sub(s.Built)
+	st.Stale = c.maxAge() > 0 && st.Age > c.maxAge()
+	return st, nil
+}
+
+// Open returns a vulnerability provider for scanning. It refuses a missing
+// or stale database; it never updates.
+func (c Config) Open() (vulnerability.Provider, Status, error) {
+	st, err := c.Status()
+	if err != nil {
+		return nil, st, err
+	}
+	if !st.Installed {
+		return nil, st, ErrNoDatabase
+	}
+	if st.Stale {
+		return nil, st, fmt.Errorf("%w: built %s, %s ago (maximum %s); run 'lambda-sca db update', or raise --max-db-age",
+			ErrStale, st.Built.Format(time.RFC3339), st.Age.Round(time.Hour), st.MaxAge)
+	}
+	cur, err := c.curator(false)
+	if err != nil {
+		return nil, st, err
+	}
+	rdr, err := cur.Reader()
+	if err != nil {
+		return nil, st, fmt.Errorf("opening vulnerability database: %w", err)
+	}
+	return v6.NewVulnerabilityProvider(rdr), st, nil
+}
+
+// Update downloads the latest database if a newer one exists. It is the
+// only network operation in lambda-sca.
+func (c Config) Update() (bool, error) {
+	cur, err := c.curator(true)
+	if err != nil {
+		return false, err
+	}
+	return cur.Update()
+}
+
+var reURL = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)
+
+// Import installs a database from a local file: a Grype database archive or
+// a vulnerability.db file. URLs are refused, so import never touches the
+// network.
+func (c Config) Import(path string) error {
+	if reURL.MatchString(path) {
+		return fmt.Errorf("db import takes a local file, not a URL; use 'lambda-sca db update' to download")
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if !st.Mode().IsRegular() {
+		return fmt.Errorf("%s is not a regular file", path)
+	}
+	cur, err := c.curator(false)
+	if err != nil {
+		return err
+	}
+	return cur.Import(path)
+}
