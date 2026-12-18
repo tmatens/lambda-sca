@@ -1,0 +1,80 @@
+# Differential evaluation against the real vulnerability database.
+#
+# Builds the real-toolchain corpus, then for every artifact compares
+# lambda-sca with plain Grype on the unpacked artifact, against an oracle:
+# Grype on the artifact's true package list. Needs the network (the
+# database and the toolchains' registries), so it runs in CI only and is
+# not a required check.
+name: evaluate
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+  pull_request:
+    paths:
+      - 'eval/**'
+      - '.github/workflows/evaluate.yml'
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=go depName=github.com/anchore/grype
+  GRYPE_VERSION: v0.124.0
+
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: build tools
+        run: |
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/lambda-sca" ./cmd/lambda-sca
+          GOBIN="$RUNNER_TEMP" go install "github.com/anchore/grype/cmd/grype@${GRYPE_VERSION}"
+          "$RUNNER_TEMP/lambda-sca" version
+          "$RUNNER_TEMP/grype" version | head -3
+      - name: build corpus
+        run: |
+          (cd spike/blindspots/corpus/tools && npm ci --no-audit --no-fund)
+          spike/blindspots/corpus/build.sh "$RUNNER_TEMP/corpus" all
+      - name: download the database (lambda-sca db update)
+        run: |
+          "$RUNNER_TEMP/lambda-sca" db update --db-dir "$RUNNER_TEMP/db"
+          "$RUNNER_TEMP/lambda-sca" db status --db-dir "$RUNNER_TEMP/db"
+      - name: run lambda-sca, Grype and the oracle
+        run: eval/differential/run.sh "$RUNNER_TEMP/corpus" "$RUNNER_TEMP/results" "$RUNNER_TEMP/lambda-sca" "$RUNNER_TEMP/grype" "$RUNNER_TEMP/db"
+      - name: compare
+        run: |
+          python3 -I eval/differential/compare.py "$RUNNER_TEMP/results" "$RUNNER_TEMP/corpus" | tee "$RUNNER_TEMP/comparison.md"
+          cat "$RUNNER_TEMP/comparison.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: show one report
+        run: |
+          r="$RUNNER_TEMP/results/clean-python-function/lambda-sca.json"
+          python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps({k: r[k] for k in ("tool","engines","database","complete")}, indent=2))' "$r"
+          for c in clean-python-function bundled-esbuild-cjs-min; do
+            echo "== $c (table)"; "$RUNNER_TEMP/lambda-sca" scan --function "$RUNNER_TEMP/corpus/$c/artifact.zip" \
+              --runtime "$(case $c in *python*) echo python3.12;; *) echo nodejs22.x;; esac)" \
+              --db-dir "$RUNNER_TEMP/db" --fail-on none --allow-incomplete | head -40
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: evaluation
+          path: |
+            ${{ runner.temp }}/results
+            ${{ runner.temp }}/comparison.md
+          retention-days: 14
