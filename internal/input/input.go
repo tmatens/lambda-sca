@@ -6,7 +6,9 @@ package input
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -57,7 +59,7 @@ func (s LocalSource) Artifacts(_ context.Context) (ArtifactSet, error) {
 	if s.Runtime == "" {
 		return ArtifactSet{}, fmt.Errorf("%w: no runtime given", errs.ErrInput)
 	}
-	fn, err := local(s.Function, "")
+	fn, err := local("function", s.Function, "")
 	if err != nil {
 		return ArtifactSet{}, err
 	}
@@ -67,7 +69,7 @@ func (s LocalSource) Artifacts(_ context.Context) (ArtifactSet, error) {
 		if n, p, ok := cutName(l); ok {
 			name, path = n, p
 		}
-		a, err := local(path, name)
+		a, err := local("layer", path, name)
 		if err != nil {
 			return ArtifactSet{}, err
 		}
@@ -93,13 +95,16 @@ func cutName(s string) (string, string, bool) {
 	return "", "", false
 }
 
-func local(path, name string) (Archive, error) {
+func local(role, path, name string) (Archive, error) {
 	st, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Archive{}, fmt.Errorf("%w: %s archive %s: file not found", errs.ErrInput, role, path)
+	}
 	if err != nil {
-		return Archive{}, fmt.Errorf("%w: %s: %w", errs.ErrInput, path, err)
+		return Archive{}, fmt.Errorf("%w: %s archive: %w", errs.ErrInput, role, err)
 	}
 	if !st.Mode().IsRegular() {
-		return Archive{}, fmt.Errorf("%w: %s: not a regular file", errs.ErrInput, path)
+		return Archive{}, fmt.Errorf("%w: %s archive %s: not a regular file", errs.ErrInput, role, path)
 	}
 	if name == "" {
 		name = filepath.Base(path)

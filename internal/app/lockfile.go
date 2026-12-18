@@ -2,8 +2,10 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -52,6 +54,9 @@ func catalogLockfiles(ctx context.Context, paths []string, c catalog.Cataloger) 
 
 func catalogOne(ctx context.Context, p, name string, c catalog.Cataloger) ([]catalog.Package, error) {
 	src, err := os.Open(p) // #nosec G304 -- a file the user named.
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("%w: --lockfile %s: file not found", errs.ErrInput, p)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%w: --lockfile: %w", errs.ErrInput, err)
 	}
