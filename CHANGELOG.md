@@ -27,6 +27,9 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- SARIF output for a scan with no findings and no blind spots wrote
+  `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
+  validates a golden SARIF file for an empty scan.
 - Blind-spot detection read Python metadata without a `RECORD` file as no
   metadata, and missed packages shipped as bytecode only. Both occur in
   published layers.

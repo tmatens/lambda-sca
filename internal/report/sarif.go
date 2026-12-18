@@ -174,7 +174,9 @@ func WriteSARIF(w io.Writer, r *Report) error {
 		})
 	}
 
-	var ruleList []sarifRule
+	// SARIF requires rules to be an array when present: a scan with no
+	// results must still write [] rather than null.
+	ruleList := []sarifRule{}
 	for _, rule := range rules {
 		ruleList = append(ruleList, rule)
 	}

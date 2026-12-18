@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "lambda-sca",
+          "version": "test",
+          "informationUri": "https://github.com/tmatens/lambda-sca",
+          "rules": []
+        }
+      },
+      "results": [],
+      "properties": {
+        "complete": true,
+        "runtime": "python3.12"
+      }
+    }
+  ]
+}
