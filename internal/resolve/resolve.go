@@ -1,0 +1,341 @@
+// Package resolve applies the runtime model to per-origin inventories: for
+// every package that appears in the function and its layers, it decides
+// which copy the runtime would load. It never guesses. When the model does
+// not decide an order, every copy is labelled ambiguous and the candidates
+// are listed (ADR-0008).
+package resolve
+
+import (
+	"fmt"
+	"path"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/tmatens/lambda-sca/internal/catalog"
+	"github.com/tmatens/lambda-sca/internal/runtime"
+	"github.com/tmatens/lambda-sca/internal/scan"
+)
+
+// Status is a resolution outcome.
+type Status string
+
+// Statuses.
+const (
+	Loaded      Status = "loaded"
+	Shadowed    Status = "shadowed"
+	Ambiguous   Status = "ambiguous"
+	NotModelled Status = "not-modelled"
+)
+
+// Copy is one occurrence of a package in one origin.
+type Copy struct {
+	Origin  scan.Origin     `json:"origin"`
+	Package catalog.Package `json:"package"`
+	// Root is the runtime search root the copy sits under, or "" when it is
+	// under none.
+	Root string `json:"root,omitempty"`
+	// Nested names the top-level package a nested node_modules copy belongs
+	// to; such a copy is loaded only through that package.
+	Nested string `json:"nested,omitempty"`
+}
+
+// Resolution is the outcome for one copy.
+type Resolution struct {
+	Copy   Copy   `json:"copy"`
+	Status Status `json:"status"`
+	// By is the copy that shadows this one.
+	By *Copy `json:"shadowedBy,omitempty"`
+	// Candidates lists the other copies of an ambiguous package.
+	Candidates []Copy `json:"candidates,omitempty"`
+	// MergeCollision is set when two layers install the package into the
+	// same /opt directory, so the merged tree may mix files from both.
+	MergeCollision bool `json:"mergeCollision,omitempty"`
+	// Reason explains an ambiguous or not-modelled status; Cite names the
+	// rule behind a loaded or shadowed status.
+	Reason string `json:"reason,omitempty"`
+	Cite   string `json:"cite,omitempty"`
+}
+
+// Resolve labels every package copy in inv.
+func Resolve(rt runtime.Runtime, inv *scan.Inventory) []Resolution {
+	var copies []Copy
+	for _, o := range inv.Origins {
+		for _, p := range o.Packages {
+			c := Copy{Origin: o.Origin, Package: p}
+			c.Root, c.Nested = place(rt, o.Origin, p)
+			copies = append(copies, c)
+		}
+	}
+	if !rt.Modelled() {
+		out := make([]Resolution, len(copies))
+		for i, c := range copies {
+			out[i] = Resolution{Copy: c, Status: NotModelled, Reason: fmt.Sprintf("layer resolution is not modelled for %s runtimes", rt.Family)}
+		}
+		return out
+	}
+
+	groups := map[string][]int{}
+	var keys []string
+	for i, c := range copies {
+		if c.Nested != "" {
+			continue // resolved with its parent below
+		}
+		k := identity(c.Package)
+		if _, ok := groups[k]; !ok {
+			keys = append(keys, k)
+		}
+		groups[k] = append(groups[k], i)
+	}
+	sort.Strings(keys)
+
+	res := make([]Resolution, len(copies))
+	for _, k := range keys {
+		resolveGroup(rt, copies, groups[k], res)
+	}
+	// A nested copy follows its parent: loaded through it if the parent is
+	// loaded, otherwise the parent's status.
+	parent := map[string]Resolution{}
+	for i, c := range copies {
+		if c.Nested == "" {
+			parent[originKey(c.Origin)+"|"+topDir(c)] = res[i]
+		}
+	}
+	for i, c := range copies {
+		if c.Nested == "" {
+			continue
+		}
+		p, ok := parent[originKey(c.Origin)+"|"+c.Nested]
+		switch {
+		case !ok:
+			res[i] = Resolution{Copy: c, Status: Ambiguous, Reason: "nested under a package that was not cataloged"}
+		case p.Status == Loaded:
+			res[i] = Resolution{Copy: c, Status: Loaded, Reason: "nested dependency of " + c.Nested, Cite: p.Cite}
+		default:
+			res[i] = Resolution{Copy: c, Status: p.Status, By: p.By, Reason: "nested dependency of " + c.Nested + ", which is " + string(p.Status), Cite: p.Cite}
+		}
+	}
+	return res
+}
+
+func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution) {
+	if len(idx) == 1 {
+		c := copies[idx[0]]
+		if c.Root == "" {
+			res[idx[0]] = Resolution{Copy: c, Status: Ambiguous, Reason: "outside every documented search path for " + rt.ID}
+			return
+		}
+		res[idx[0]] = Resolution{Copy: c, Status: Loaded, Reason: "only copy"}
+		return
+	}
+
+	collision := mergeCollision(copies, idx)
+	// Find a copy that every documented rule places before all others.
+	for _, i := range idx {
+		ci := copies[i]
+		if ci.Root == "" {
+			continue
+		}
+		cite, ok := firstOverAll(rt, copies, i, idx)
+		if !ok {
+			continue
+		}
+		res[i] = Resolution{Copy: ci, Status: Loaded, Cite: cite, MergeCollision: collision}
+		winner := ci
+		for _, j := range idx {
+			if j != i {
+				res[j] = Resolution{Copy: copies[j], Status: Shadowed, By: &winner, Cite: cite, MergeCollision: collision}
+			}
+		}
+		return
+	}
+	reason := "no documented rule decides which copy loads"
+	if collision {
+		reason = "two layers install this package into the same directory; the documentation does not say which layer's files survive"
+	}
+	for _, i := range idx {
+		var others []Copy
+		for _, j := range idx {
+			if j != i {
+				others = append(others, copies[j])
+			}
+		}
+		res[i] = Resolution{Copy: copies[i], Status: Ambiguous, Candidates: others, Reason: reason, MergeCollision: collision}
+	}
+}
+
+// firstOverAll reports whether copy i is found before every other copy in
+// idx by a documented rule, and the citation for it.
+func firstOverAll(rt runtime.Runtime, copies []Copy, i int, idx []int) (string, bool) {
+	cite := ""
+	for _, j := range idx {
+		if j == i {
+			continue
+		}
+		a, b := copies[i], copies[j]
+		if b.Root == "" {
+			continue // a copy off every search path never wins
+		}
+		la := runtime.Location{Root: a.Root, Layer: a.Origin.Layer}
+		lb := runtime.Location{Root: b.Root, Layer: b.Origin.Layer}
+		if la == lb && a.Origin == b.Origin {
+			// Same directory: only an ordering within it can decide, for
+			// example jars in the function's lib directory.
+			w, ok := rt.OrderedWithin(a.Root)
+			if !ok || path.Base(first(a.Package.Locations)) >= path.Base(first(b.Package.Locations)) {
+				return "", false
+			}
+			cite = w.Cite
+			continue
+		}
+		o := rt.Order(la, lb)
+		if o.Verdict != runtime.AFirst {
+			return "", false
+		}
+		cite = o.Cite
+	}
+	return cite, true
+}
+
+// mergeCollision reports whether two layer copies sit under the same root,
+// so they land in the same directory of /opt.
+func mergeCollision(copies []Copy, idx []int) bool {
+	seen := map[string]int{}
+	for _, i := range idx {
+		c := copies[i]
+		if c.Origin.Kind != scan.LayerOrigin || c.Root == "" {
+			continue
+		}
+		seen[c.Root]++
+		if seen[c.Root] > 1 {
+			return true
+		}
+	}
+	return false
+}
+
+// place finds the search root a package's metadata sits under and, for a
+// nested node_modules copy, its top-level parent.
+func place(rt runtime.Runtime, o scan.Origin, p catalog.Package) (root, nested string) {
+	loc := first(p.Locations)
+	if loc == "" {
+		return "", ""
+	}
+	// A package inside a nested archive is placed by the archive.
+	if outer, _, ok := strings.Cut(loc, "!/"); ok {
+		loc = outer
+	}
+	var best string
+	bestLen := -1
+	for _, r := range rt.Roots() {
+		if string(r.Origin) != string(o.Kind) {
+			continue
+		}
+		if ok, n := under(rt.Family, r, loc); ok {
+			if n > bestLen {
+				best, bestLen = r.ID, n
+			}
+			if rt.Family == runtime.NodeJS {
+				nested = nestedParent(r.Path, loc)
+			}
+		}
+	}
+	if best == "" {
+		nested = ""
+	}
+	return best, nested
+}
+
+// under reports whether loc sits directly in root r and how specific the
+// match is, so the longest root wins.
+func under(fam runtime.Family, r runtime.Root, loc string) (bool, int) {
+	dir := path.Dir(loc)
+	switch fam {
+	case runtime.Python:
+		// METADATA in <root>/<name>-<version>.dist-info/ (or .egg-info).
+		pkgDir := path.Dir(dir)
+		if r.Path == "" {
+			return pkgDir == ".", 0
+		}
+		return pkgDir == r.Path, len(r.Path)
+	case runtime.NodeJS:
+		// package.json in <root>/<name>/ or <root>/@scope/<name>/, possibly
+		// nested deeper under further node_modules.
+		return strings.HasPrefix(loc, r.Path+"/"), len(r.Path)
+	case runtime.Java:
+		switch r.Kind {
+		case "java-lib":
+			return dir == r.Path && strings.HasSuffix(loc, ".jar"), len(r.Path)
+		case "java-classes":
+			return !strings.HasSuffix(loc, ".jar") || dir == ".", 0
+		}
+	}
+	return false, 0
+}
+
+var reNodeModules = regexp.MustCompile(`/node_modules/`)
+
+// nestedParent returns the top-level package directory a nested copy hangs
+// off, or "" for a top-level copy.
+func nestedParent(rootPath, loc string) string {
+	rest := strings.TrimPrefix(loc, rootPath+"/")
+	if !reNodeModules.MatchString("/" + rest) {
+		return ""
+	}
+	parts := strings.Split(rest, "/")
+	if strings.HasPrefix(parts[0], "@") && len(parts) > 1 {
+		return parts[0] + "/" + parts[1]
+	}
+	return parts[0]
+}
+
+// topDir is the package directory of a top-level node_modules copy.
+func topDir(c Copy) string {
+	loc := first(c.Package.Locations)
+	for _, prefix := range []string{"node_modules/", "nodejs/node_modules/"} {
+		if rest, ok := strings.CutPrefix(loc, prefix); ok {
+			return nestedTop(rest)
+		}
+	}
+	if strings.HasPrefix(loc, "nodejs/node") {
+		parts := strings.SplitN(loc, "/", 4)
+		if len(parts) == 4 && parts[2] == "node_modules" {
+			return nestedTop(parts[3])
+		}
+	}
+	return ""
+}
+
+func nestedTop(rest string) string {
+	parts := strings.Split(rest, "/")
+	if strings.HasPrefix(parts[0], "@") && len(parts) > 1 {
+		return parts[0] + "/" + parts[1]
+	}
+	return parts[0]
+}
+
+var rePyNorm = regexp.MustCompile(`[-_.]+`)
+
+// identity is what makes two copies "the same package".
+func identity(p catalog.Package) string {
+	if p.PURL != "" {
+		if base, _, ok := strings.Cut(p.PURL, "@"); ok {
+			return strings.ToLower(base)
+		}
+		return strings.ToLower(p.PURL)
+	}
+	name := p.Name
+	if p.Type == "python" {
+		name = rePyNorm.ReplaceAllString(strings.ToLower(name), "-")
+	}
+	return p.Type + "/" + name
+}
+
+func originKey(o scan.Origin) string { return fmt.Sprintf("%s/%d", o.Kind, o.Layer) }
+
+func first(s []string) string {
+	if len(s) == 0 {
+		return ""
+	}
+	return s[0]
+}
