@@ -116,10 +116,13 @@ func (c *Cataloger) config() *syft.CreateSBOMConfig {
 	return syft.DefaultCreateSBOMConfig().
 		WithTool("lambda-sca", "").
 		// An extracted Lambda artifact is an installed tree. Syft's default
-		// directory selection skips node_modules/*/package.json.
+		// directory selection skips node_modules/*/package.json. It is not
+		// an OS image, so OS package-database catalogers are left out (the
+		// RPM one also needs a SQLite driver lambda-sca does not register).
 		WithCatalogerSelection(cataloging.NewSelectionRequest().
 			WithDefaults("directory").
-			WithAdditions("javascript-package-cataloger")).
+			WithAdditions("javascript-package-cataloger").
+			WithRemovals("os")).
 		WithPackagesConfig(pc).
 		WithArchiveConfig(cataloging.ArchiveSearchConfig{
 			IncludeIndexedArchives:   true,
