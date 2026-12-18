@@ -52,7 +52,60 @@ func index(ctx context.Context, in Input) (*fileIndex, error) {
 	for _, p := range in.Identified {
 		idx.owned[path.Clean(p)] = true
 	}
+	idx.ownIdentifiedGems(in.Identified)
 	return idx, idx.computeOwnership()
+}
+
+// ownIdentifiedGems extends ownership from an identified gem's specification
+// to the gem's installed files. The gem cataloger records only
+// <prefix>/specifications/<full-name>.gemspec, but RubyGems installs that gem
+// into <prefix>/gems/<full-name>/ and builds its native extensions into
+// <prefix>/extensions/<arch>/<abi>/<full-name>/, so a compiled extension of
+// an identified gem would otherwise be reported as an opaque binary. Gems
+// with no identified specification own nothing.
+func (idx *fileIndex) ownIdentifiedGems(identified []string) {
+	gems := map[string]bool{} // prefix + "\x00" + full name
+	for _, p := range identified {
+		p = path.Clean(p)
+		full, ok := strings.CutSuffix(path.Base(p), ".gemspec")
+		if !ok || full == "" || path.Base(path.Dir(p)) != "specifications" {
+			continue
+		}
+		gems[gemPrefix(path.Dir(path.Dir(p)))+"\x00"+full] = true
+	}
+	if len(gems) == 0 {
+		return
+	}
+	for p := range idx.files {
+		seg := strings.Split(p, "/")
+		for i, s := range seg {
+			// The gem's own directory is one level below gems/, its
+			// extension directory three below extensions/; either must hold
+			// the file, not be it.
+			var full string
+			switch {
+			case s == "gems" && i+2 < len(seg):
+				full = seg[i+1]
+			case s == "extensions" && i+4 < len(seg):
+				full = seg[i+3]
+			default:
+				continue
+			}
+			if gems[gemPrefix(strings.Join(seg[:i], "/"))+"\x00"+full] {
+				idx.owned[p] = true
+				break
+			}
+		}
+	}
+}
+
+// gemPrefix normalises a gem installation prefix, so the origin's root
+// compares equal however it was written.
+func gemPrefix(dir string) string {
+	if dir == "." {
+		return ""
+	}
+	return dir
 }
 
 // computeOwnership marks files a cataloger attributes to an installed

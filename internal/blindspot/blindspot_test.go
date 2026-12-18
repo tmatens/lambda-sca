@@ -238,6 +238,45 @@ func TestIdentifiedFilesAreNotBlindSpots(t *testing.T) {
 	}
 }
 
+// TestIdentifiedGemsOwnTheirFiles reproduces the OpenTelemetry Ruby layer:
+// the gem cataloger records only a gem's specification, so the native
+// extension of an identified gem must be owned through it, in both the gem's
+// own directory and the extensions tree. A gem with no identified
+// specification, or one installed under another prefix, still has its
+// libraries reported.
+func TestIdentifiedGemsOwnTheirFiles(t *testing.T) {
+	const gems = "ruby/gems/3.3.0/"
+	elf := file("\x7fELF")
+	files := fstest.MapFS{
+		gems + "specifications/google-protobuf-4.36.2-x86_64-linux-gnu.gemspec":            file(""),
+		gems + "gems/google-protobuf-4.36.2-x86_64-linux-gnu/lib/google/3.3/protobuf_c.so": elf,
+		gems + "specifications/bigdecimal-4.1.3.gemspec":                                   file(""),
+		gems + "gems/bigdecimal-4.1.3/lib/bigdecimal.so":                                   elf,
+		gems + "extensions/x86_64-linux/3.3.0/bigdecimal-4.1.3/bigdecimal.so":              elf,
+		gems + "gems/unlisted-1.0.0/lib/unlisted.so":                                       elf,
+		gems + "extensions/x86_64-linux/3.3.0/unlisted-1.0.0/unlisted.so":                  elf,
+		"other/gems/bigdecimal-4.1.3/lib/bigdecimal.so":                                    elf,
+		"gems/bigdecimal-4.1.3/lib/bigdecimal.so":                                          elf,
+		"specifications/root-1.0.gemspec":                                                  file(""),
+		"gems/root-1.0/root.so":                                                            elf,
+	}
+	got, err := Detect(context.Background(), Input{FS: files, Identified: []string{
+		gems + "specifications/google-protobuf-4.36.2-x86_64-linux-gnu.gemspec",
+		gems + "specifications/bigdecimal-4.1.3.gemspec",
+		"specifications/root-1.0.gemspec",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "opaque-binary:gems/bigdecimal-4.1.3/lib/bigdecimal.so:high" +
+		" | opaque-binary:other/gems/bigdecimal-4.1.3/lib/bigdecimal.so:high" +
+		" | opaque-binary:" + gems + "extensions/x86_64-linux/3.3.0/unlisted-1.0.0/unlisted.so:high" +
+		" | opaque-binary:" + gems + "gems/unlisted-1.0.0/lib/unlisted.so:high"
+	if s := summary(got); s != want {
+		t.Errorf("\ngot  %s\nwant %s", s, want)
+	}
+}
+
 func TestExtractionFindings(t *testing.T) {
 	m := &archive.Manifest{
 		Skipped: []archive.Skipped{

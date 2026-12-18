@@ -72,3 +72,17 @@ Semantics:
 - Small pure-Python packages missing from the curated import-name list are
   not detected. The list is data with an update path
   (`internal/blindspot/data/README.md`).
+
+## Amendment, 2026-12-18: files of identified Ruby gems
+
+The gem cataloger records only an installed gem's specification,
+`<prefix>/specifications/<full-name>.gemspec`, not the files the gem
+installed. When that specification is identified with a known version, the
+files under `<prefix>/gems/<full-name>/` and
+`<prefix>/extensions/<arch>/<abi>/<full-name>/` belong to the gem and are not
+blind spots, in the same way that the files a Python `RECORD` lists belong to
+their distribution. The rule is derived from the identified specification
+alone: a library in a gem directory with no identified specification under
+the same prefix is still reported. It was added after the OpenTelemetry Ruby
+layer exited 3 for the native extensions of google-protobuf and bigdecimal,
+both of which had been identified and matched.

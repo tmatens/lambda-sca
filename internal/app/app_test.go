@@ -246,6 +246,46 @@ func TestScanAcceptBlindSpot(t *testing.T) {
 	}
 }
 
+// TestScanRubyGemExtensions reproduces the OpenTelemetry Ruby layer: native
+// extensions of gems the gem cataloger identified, in the gem's directory and
+// in the extensions tree, are owned through the gem's specification, while a
+// library under a gem directory with no specification is still a blind spot.
+func TestScanRubyGemExtensions(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	fn := write(t, in, "function.zip", fixturegen.ZIP(fixturegen.File("lambda_function.rb", "")))
+	const gems = "ruby/gems/3.3.0/"
+	spec := func(name, version string) string {
+		return "Gem::Specification.new do |s|\n  s.name = \"" + name + "\".freeze\n  s.version = \"" + version + "\".freeze\nend\n"
+	}
+	elf := []byte("\x7fELF\x02\x01\x01")
+	layer := write(t, in, "layer.zip", fixturegen.ZIP(
+		fixturegen.File(gems+"specifications/google-protobuf-4.36.2-x86_64-linux-gnu.gemspec", spec("google-protobuf", "4.36.2")),
+		fixturegen.Entry{Name: gems + "gems/google-protobuf-4.36.2-x86_64-linux-gnu/lib/google/3.3/protobuf_c.so", Body: elf},
+		fixturegen.File(gems+"specifications/bigdecimal-4.1.3.gemspec", spec("bigdecimal", "4.1.3")),
+		fixturegen.Entry{Name: gems + "extensions/x86_64-linux/3.3.0/bigdecimal-4.1.3/bigdecimal.so", Body: elf},
+		fixturegen.Entry{Name: gems + "gems/unlisted-1.0.0/lib/unlisted.so", Body: elf},
+	))
+	r, err := Scan(context.Background(), Options{
+		Source: input.LocalSource{Function: fn, Layers: []string{layer}, Runtime: "ruby3.3"},
+		Limits: archive.DefaultLimits(),
+		DB:     db.Config{Root: dbtest.Build(t)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.BlindSpots) != 1 || r.BlindSpots[0].Path != gems+"gems/unlisted-1.0.0/lib/unlisted.so" {
+		t.Errorf("blind spots = %+v, want only the unlisted gem's library", r.BlindSpots)
+	}
+	names := map[string]bool{}
+	for _, p := range r.Packages {
+		names[p.Name] = true
+	}
+	if !names["google-protobuf"] || !names["bigdecimal"] {
+		t.Errorf("gems not inventoried: %+v", r.Packages)
+	}
+}
+
 // TestBackendPassesEveryRequestField goes through Backend, as the CLI does,
 // so a request field that is accepted but never forwarded fails here.
 func TestBackendPassesEveryRequestField(t *testing.T) {
