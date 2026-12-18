@@ -51,6 +51,12 @@ Ambiguous until the precedence experiment (spike B) settles them:
 Experiment results are added as rules with confidence `observed`, citing a
 write-up committed under `docs/research/`.
 
+Native libraries (RPM, deb, apk and binary packages) are found by the
+dynamic loader through `LD_LIBRARY_PATH`, which lists the runtime image's own
+directories before `/var/task/lib` and `/opt/lib`. The image's contents are
+not modelled, so such a copy is `ambiguous`, and its reason says so rather
+than calling it outside every search path (added 2026-12-18).
+
 ## Consequences
 
 - Java resolution is mostly ambiguous until the experiment runs, and the user

@@ -122,7 +122,7 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 	if len(idx) == 1 {
 		c := copies[idx[0]]
 		if c.Root == "" {
-			res[idx[0]] = Resolution{Copy: c, Status: Ambiguous, Reason: "outside every documented search path for " + rt.ID}
+			res[idx[0]] = Resolution{Copy: c, Status: Ambiguous, Reason: offPathReason(rt, c.Package)}
 			return
 		}
 		res[idx[0]] = Resolution{Copy: c, Status: Loaded, Reason: "only copy"}
@@ -162,6 +162,22 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 		}
 		res[i] = Resolution{Copy: copies[i], Status: Ambiguous, Candidates: others, Reason: reason, MergeCollision: collision}
 	}
+}
+
+// nativeTypes are package types found in native code rather than through a
+// language runtime's module search path.
+var nativeTypes = map[string]bool{"rpm": true, "deb": true, "apk": true, "binary": true}
+
+// offPathReason explains why a copy outside every modelled search root is
+// ambiguous. Native libraries get their own reason: the dynamic loader finds
+// them through LD_LIBRARY_PATH, where the runtime image's own directories
+// come before the function's and the layers' lib directories, and the image's
+// contents are not modelled, so a copy may or may not be the one loaded.
+func offPathReason(rt runtime.Runtime, p catalog.Package) string {
+	if nativeTypes[p.Type] {
+		return "native code is found through LD_LIBRARY_PATH, which searches the runtime image's own libraries first; lambda-sca does not model the image, so it cannot tell whether this copy is loaded"
+	}
+	return "outside every documented search path for " + rt.ID
 }
 
 // firstOverAll reports whether copy i is found before every other copy in
