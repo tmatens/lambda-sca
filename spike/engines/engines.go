@@ -19,6 +19,7 @@ import (
 	"github.com/anchore/grype/grype/matcher/java"
 	gpkg "github.com/anchore/grype/grype/pkg"
 	"github.com/anchore/syft/syft"
+	"github.com/anchore/syft/syft/cataloging"
 	"github.com/anchore/syft/syft/source/directorysource"
 )
 
@@ -36,12 +37,20 @@ type Finding struct {
 
 // Catalog runs Syft over a directory that is already extracted and trusted
 // to be bounded.
-func Catalog(ctx context.Context, dir string) ([]Package, []gpkg.Package, error) {
+//
+// installed adds the catalogers Syft reserves for installed trees (images):
+// without it, a directory scan does not read node_modules/*/package.json.
+func Catalog(ctx context.Context, dir string, installed bool) ([]Package, []gpkg.Package, error) {
 	src, err := directorysource.NewFromPath(dir)
 	if err != nil {
 		return nil, nil, fmt.Errorf("source: %w", err)
 	}
 	cfg := syft.DefaultCreateSBOMConfig()
+	if installed {
+		cfg = cfg.WithCatalogerSelection(cataloging.NewSelectionRequest().
+			WithDefaults("directory").
+			WithAdditions("javascript-package-cataloger"))
+	}
 	s, err := syft.CreateSBOM(ctx, src, cfg)
 	if err != nil {
 		return nil, nil, fmt.Errorf("catalog: %w", err)

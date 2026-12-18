@@ -1,0 +1,72 @@
+# Spike A part 1 (PLAN.md section 9): measures what linking Syft and Grype
+# as libraries costs. Throwaway: removed with spike/ once ADR-0004 is
+# decided. It runs in CI because the development container cannot download
+# some of the engines' modules.
+name: spike-engines
+on:
+  pull_request:
+    paths:
+      - 'spike/engines/**'
+      - '.github/workflows/spike-engines.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: spike/engines
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: spike/engines/go.mod
+          cache-dependency-path: spike/engines/go.mod
+      - name: resolve modules
+        run: |
+          go mod tidy
+          go mod verify
+          echo "::group::go.sum"
+          cat go.sum
+          echo "::endgroup::"
+      - name: vet
+        run: go vet ./...
+      - name: test (in-process network recorder)
+        run: go test -v -count=1 ./... 2>&1 | tee test.log
+      - name: test (network namespace with no interfaces)
+        run: |
+          go test -c -o engines.test .
+          sudo unshare --net -- ./engines.test -test.v -test.count=1 -test.run 'TestCatalogAndMatchOffline' 2>&1 | tee netns.log
+          grep -q '^--- PASS: TestCatalogAndMatchOffline' netns.log
+      - name: binary size
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          for t in linux/amd64 linux/arm64 darwin/arm64; do
+            out="spike-${t%/*}-${t#*/}"
+            GOOS="${t%/*}" GOARCH="${t#*/}" go build -trimpath -ldflags='-s -w' -o "$out" ./cmd/spike
+            echo "SPIKE size $t $(stat -c %s "$out") bytes"
+          done
+      - name: linked modules and packages
+        run: |
+          echo "SPIKE modules linked: $(go version -m spike-linux-amd64 | grep -c '^[[:space:]]dep')"
+          echo "SPIKE packages linked: $(go list -deps ./cmd/spike | wc -l)"
+          echo "::group::packages of interest"
+          go list -deps ./cmd/spike | grep -E 'github.com/aws/|go-containerregistry|docker/docker|containerd|sigstore|cosign|stereoscope/pkg/image/(docker|containerd|podman|oci|sif)|github.com/hashicorp/go-getter|google.golang.org/api' || true
+          echo "::endgroup::"
+          for p in 'github.com/aws/' 'go-containerregistry' 'github.com/docker/docker' 'containerd' 'sigstore' 'go-getter' 'google.golang.org/api'; do
+            echo "SPIKE linked-package-count '$p': $(go list -deps ./cmd/spike | grep -c "$p" || true)"
+          done
+      - name: known vulnerabilities in the linked binary
+        env:
+          # renovate: datasource=go depName=golang.org/x/vuln
+          GOVULNCHECK_VERSION: v1.11.0
+        run: |
+          go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" -mode=binary -format=text spike-linux-amd64 2>&1 | tee vuln.log || true
+          echo "SPIKE govulncheck: $(grep -c '^Vulnerability #' vuln.log || true) reachable vulnerabilities reported"
