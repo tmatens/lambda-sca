@@ -772,22 +772,20 @@ merge themselves and which wait for a person is written down in M0.
 2. **Name.** `lambda-sca` is settled. A quick check found no project of that
    exact name on PyPI or npm and none prominent on GitHub; a trademark check
    and any package-manager names you intend to claim are yours.
-3. **Employer open-source clearance**, before the repository is public and
-   before any release.
-4. **Licence: decided, Apache-2.0**, subject to employer clearance (item 3).
-5. **Platforms: decided**, linux and macOS on amd64 and arm64; Windows later.
-6. **Access for spike B (yours):** an AWS account in which to run the five
+3. **Licence: decided, Apache-2.0.**
+4. **Platforms: decided**, linux and macOS on amd64 and arm64; Windows later.
+5. **Access for spike B (yours):** an AWS account in which to run the five
    tests in the research note by hand, any time before M5. Without it, M5
    ships the documented rules only ([section 5](#5-layer-and-precedence-rules)).
-7. **Automation access:** Workflows write on the repository is granted for
+6. **Automation access:** Workflows write on the repository is granted for
    CI and the release workflow; the protected release environment with a
    human approval step is yours.
-8. **Kill thresholds: agreed as proposed** in section 9. If spike A misses
+7. **Kill thresholds: agreed as proposed** in section 9. If spike A misses
    criterion 1, the project does not stop: it takes the fallback (detect
    bundles, no name or version recovery), records the result in an ADR, and
    continues. Criteria 2 and 3 still stop work for a decision.
-9. **Baseline comparison gate: after MVP1.** MVP1 gates on severity and
+8. **Baseline comparison gate: after MVP1.** MVP1 gates on severity and
    blind spots, with OpenVEX for suppressions.
-10. **Release tagging is yours.** The release workflow is built and
-    snapshot-tested; you push the signed `v0.1.0` tag and approve the release
-    environment.
+9. **Release tagging is yours.** The release workflow is built and
+   snapshot-tested; you push the signed `v0.1.0` tag and approve the release
+   environment.

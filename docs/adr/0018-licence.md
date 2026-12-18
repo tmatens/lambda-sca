@@ -15,8 +15,7 @@ Apache-2.0, and their transitive dependencies.
 
 ## Decision
 
-Apache-2.0, chosen by the maintainer, subject to employer open-source clearance
-before the repository is public or anything is released.
+Apache-2.0, chosen by the maintainer.
 
 ## Consequences
 
