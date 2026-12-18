@@ -121,6 +121,36 @@ func TestResolve(t *testing.T) {
 			want: "l0:left-pad@1.3.0=ambiguous",
 		},
 		{
+			name:    "node layer copy with a sibling that may require it is not shadowed",
+			runtime: "nodejs22.x",
+			pkgs: []pkg{
+				{0, "npm", "minimist", "1.2.8", "node_modules/minimist/package.json"},
+				{1, "npm", "minimist", "1.2.0", "nodejs/node_modules/minimist/package.json"},
+				{1, "npm", "somepkg", "1.0.0", "nodejs/node_modules/somepkg/package.json"},
+			},
+			want: "f0:minimist@1.2.8=loaded l0:minimist@1.2.0=ambiguous l0:somepkg@1.0.0=loaded",
+		},
+		{
+			name:    "node: a package in another layer directory can reach it too",
+			runtime: "nodejs22.x",
+			pkgs: []pkg{
+				{0, "npm", "minimist", "1.2.8", "node_modules/minimist/package.json"},
+				{1, "npm", "minimist", "1.2.0", "nodejs/node_modules/minimist/package.json"},
+				{2, "npm", "other", "1.0.0", "nodejs/node22/node_modules/other/package.json"},
+			},
+			want: "f0:minimist@1.2.8=loaded l0:minimist@1.2.0=ambiguous l1:other@1.0.0=loaded",
+		},
+		{
+			name:    "node layer copy that is the layers' only package is shadowed",
+			runtime: "nodejs22.x",
+			pkgs: []pkg{
+				{0, "npm", "minimist", "1.2.8", "node_modules/minimist/package.json"},
+				{0, "npm", "other", "1.0.0", "node_modules/other/package.json"},
+				{1, "npm", "minimist", "1.2.0", "nodejs/node_modules/minimist/package.json"},
+			},
+			want: "f0:minimist@1.2.8=loaded f0:other@1.0.0=loaded l0:minimist@1.2.0=shadowed>1.2.8",
+		},
+		{
 			name:    "python layer directories are not ordered",
 			runtime: "python3.12",
 			pkgs: []pkg{

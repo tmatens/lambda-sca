@@ -101,8 +101,21 @@ func Resolve(rt runtime.Runtime, inv *scan.Inventory) []Resolution {
 	}
 	sort.Strings(keys)
 
+	// layerNames are the top-level packages the layers hold. Layers merge
+	// into one /opt, and Node looks in node_modules of every ancestor of the
+	// requiring file, so any layer package can reach any other's directory.
+	// What is linked into an extension binary requires nothing from there.
+	layerNames := map[string]bool{}
+	for i, c := range copies {
+		if c.Nested == "" && c.Origin.Kind == scan.LayerOrigin && !extension[i] {
+			layerNames[identity(c.Package)] = true
+		}
+	}
+
 	for _, k := range keys {
-		resolveGroup(rt, copies, groups[k], res)
+		// Another package in the layers may require this one.
+		crowded := len(layerNames) > 1 || len(layerNames) == 1 && !layerNames[k]
+		resolveGroup(rt, copies, groups[k], res, crowded)
 	}
 	// A nested copy follows its parent: loaded through it if the parent is
 	// loaded, otherwise the parent's status.
@@ -129,7 +142,7 @@ func Resolve(rt runtime.Runtime, inv *scan.Inventory) []Resolution {
 	return res
 }
 
-func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution) {
+func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution, crowded bool) {
 	if len(idx) == 1 {
 		c := copies[idx[0]]
 		if c.Root == "" {
@@ -176,9 +189,21 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 		res[i] = Resolution{Copy: ci, Status: Loaded, Cite: cite, MergeCollision: collision}
 		winner := ci
 		for _, j := range idx {
-			if j != i {
-				res[j] = Resolution{Copy: copies[j], Status: Shadowed, By: &winner, Cite: cite, MergeCollision: collision}
+			if j == i {
+				continue
 			}
+			cj := copies[j]
+			// Node resolves require() from the requiring file's directory
+			// upward, through every ancestor's node_modules, before
+			// NODE_PATH. The function's copy wins only for the function's
+			// own code; another layer package can load cj, so cj is
+			// shadowed only when no other package in the layers exists.
+			if rt.Family == runtime.NodeJS && ci.Origin.Kind == scan.FunctionOrigin && cj.Origin.Kind == scan.LayerOrigin && crowded {
+				res[j] = Resolution{Copy: cj, Status: Ambiguous, Candidates: []Copy{winner}, MergeCollision: collision,
+					Reason: "the function's copy wins for the function's own code, but other layer packages resolve require() through /opt first and may load this copy"}
+				continue
+			}
+			res[j] = Resolution{Copy: cj, Status: Shadowed, By: &winner, Cite: cite, MergeCollision: collision}
 		}
 		return
 	}
