@@ -66,3 +66,7 @@ Update policy:
 
 Adding a runtime dependency outside the Go standard library, Syft and Grype
 needs a reason in the pull request.
+
+Maintainer procedures (merging, dependency updates, releases) are in
+[docs/MAINTAINING.md](docs/MAINTAINING.md); [AGENTS.md](AGENTS.md) is the
+orientation for coding agents.

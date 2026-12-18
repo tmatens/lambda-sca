@@ -20,6 +20,20 @@ ships, plus three things general-purpose scanners do not:
 It needs no AWS account or credentials. A scan makes no network connections;
 only `lambda-sca db update` does.
 
+## Install
+
+There is no release yet. Build from source with the Go version in `go.mod`
+or newer:
+
+```sh
+git clone https://github.com/tmatens/lambda-sca
+cd lambda-sca
+CGO_ENABLED=0 go build -trimpath -o lambda-sca ./cmd/lambda-sca
+```
+
+`CGO_ENABLED=0` gives the single static binary releases will ship
+(ADR-0002); without it Go links against the system C library on Linux.
+
 ## Quick start
 
 ```sh
@@ -31,6 +45,9 @@ lambda-sca scan \
   --runtime python3.12
 ```
 
+Give layers in attach order. `NAME=PATH` sets the name a layer is reported
+under; without it, the file name is used.
+
 Download layers with `aws lambda get-layer-version --arn <arn>` and the
 `Content.Location` URL it returns; `lambda-sca` never contacts AWS itself.
 
@@ -39,6 +56,37 @@ Offline, import a database copied from a connected machine:
 ```sh
 lambda-sca db import vulnerability-db.tar.zst
 ```
+
+## The vulnerability database
+
+`lambda-sca` matches against Grype's vulnerability database (schema v6), the
+same data the open-source `grype` scanner uses. It is a single SQLite file,
+about 4 GB on disk in December 2026, kept in the user cache directory
+(`~/.cache/lambda-sca/db` on Linux, `~/Library/Caches/lambda-sca/db` on
+macOS) unless you pass `--db-dir`.
+
+`scan` never downloads or updates it (ADR-0011):
+
+- With no database, `scan` exits 5 and says where it looked.
+- A database built more than `--max-db-age` ago (default 120h, five days)
+  also exits 5. The age counts from when the database was **built**, not
+  when you downloaded it, and a fresh download is usually already several
+  hours old.
+
+`lambda-sca db status` shows the build time and whether it is stale.
+
+### In CI
+
+Standalone `grype` refreshes its database on every run; `lambda-sca` does not,
+so a pipeline does it explicitly. Either run `db update` before scanning:
+
+```sh
+lambda-sca db update --db-dir "$DB_DIR"
+lambda-sca scan --db-dir "$DB_DIR" --function function.zip --runtime python3.12 --output sarif > results.sarif
+```
+
+or cache `$DB_DIR` between runs and refresh it at least every few days; `db
+update` exits quickly when the cached database is current.
 
 ## Example output
 
@@ -249,6 +297,9 @@ found from 8% to 100%, and every scan was complete.
 
 `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
 `bun.lock` and `deno.lock` are read; development dependencies are left out.
+The file name decides how it is parsed, so the file must keep one of those
+names (`--lockfile build/package-lock.json` works;
+`--lockfile app-lock.json` is refused).
 Lockfile packages are reported as `declared` and `ambiguous`: a bundler may
 have dropped some of them, so they are not claimed to be loaded, but they do
 count towards `--fail-on`.
