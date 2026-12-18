@@ -45,7 +45,7 @@ not do:
 3. **Blind-spot detection.** When part of an artifact cannot be cataloged
    (bundled or minified JavaScript, Python with stripped metadata, shaded Java
    jars, opaque binaries), the report says so. A scan with blind spots is never
-   presented as clean.
+   presented as clean, and by decision it fails by default.
 
 Everything else (archive handling, SBOM generation, matching, output formats,
 database management, releases) is plumbing in service of those three.
@@ -326,7 +326,8 @@ overturn it.
 Everything below is [R] unless marked: it comes from the research note, which
 read stored copies of the AWS pages, and it agrees with independent search
 snippets. The note has the URL and copy date per page. What the documentation
-leaves open is settled by experiment in spike B ([section 8](#8-milestones)).
+leaves open stays open in MVP1: the experiment that would settle it (spike B)
+is deferred by decision, so those cases report as `ambiguous`.
 
 ### What the documentation says
 
@@ -383,12 +384,16 @@ leaves open is settled by experiment in spike B ([section 8](#8-milestones)).
 - Node.js resolution is not a single winner per name: nested `node_modules`
   directories legitimately load several versions. Shadowing applies only
   between search roots (function root, then each `NODE_PATH` entry).
-- Items 1 to 5 need an experiment against real Lambda, or against the public
-  Lambda base images for the search-path questions. The research note ends
-  with five suggested tests, one throwaway function per runtime; spike B runs
-  them once and encodes the results as rules and fixtures. That is a one-time
-  manual measurement by the maintainer, outside the tool, so it does not
-  breach the no-AWS rule for MVP1.
+- **Decided: the precedence experiment is deferred past MVP1.** MVP1 ships
+  the documented rules only. Concretely: function-over-layer is resolved for
+  Python and Node.js; a package present in two layers is `ambiguous`; the two
+  Python layer directories are `ambiguous` against each other; Java resolves
+  only duplicates among jars in the function's own `lib` directory, and
+  everything across function and layers is `ambiguous`. Java resolution is
+  therefore mostly `ambiguous` in MVP1, and the documentation must say so.
+- The research note ends with five suggested tests, one throwaway function per
+  runtime. Running them once turns `ambiguous` cases into rules and fixtures
+  without changing the design; that is the first follow-up after MVP1.
 
 ---
 
@@ -451,8 +456,8 @@ The design is tiered:
 2. **Recover names** where residue allows. Reported as components with unknown
    version. They are not matched, and are never called clean.
 3. **Recover versions** from pnpm paths, inlined `package.json` objects,
-   banner versions and retire.js signatures. These produce findings marked
-   `inferred` with the method.
+   banner versions and retire.js signatures. By decision these are matched
+   against the database and produce findings marked `inferred` with the method.
 4. **Read a shipped manifest** if present (SBOM file, bundled lockfile), marked
    `declared-only`: it states intent, not what is in the bundle.
 5. **Say how to fix it:** ship a manifest, or stop minifying.
@@ -535,13 +540,13 @@ focused effort and are estimates.
 |---|---|---|
 | M0 | **Repository bootstrap** | Licence, README stub, `SECURITY.md`, contribution rules, ADR template and ADR-0001; CI running lint, tests, `actionlint`; dependency-update bot configured and shown to see every pinned dependency; branch protection on `main` |
 | M1 | **Spike A: engines and blind spots** (5 days, [section 9](#9-first-spike)) | Written report with measurements; go, no-go or redirect decision recorded as ADRs; spike code deleted or quarantined |
-| M2 | **Spike B: precedence** (2 days, needs maintainer access) | The five tests in the research note run against real Lambda for one current Python, Node.js and Java runtime; each rule in section 5 marked confirmed by documentation, confirmed by experiment, or still unknown; results added to `docs/research/`; the runtime model data file written with citations |
+| M2 | **Runtime model from documentation** | The runtime model data file written with one citation per rule, covering only what section 5 lists as documented; every undocumented case mapped to `ambiguous`; identifiers for current and deprecated runtimes accepted, deprecated ones flagged. (The precedence experiment, spike B, is deferred past MVP1 by decision.) |
 | M3 | **Safe ingestion** | `internal/archive` with every control in section 7; fixture generator; every malicious fixture rejected with the right error; fuzz targets running in CI; no cataloging code yet |
 | M4 | **Inventory with attribution** | `scan --output json` lists packages per origin for Python, Node.js and Java clean and layered fixtures; engine versions in the header; no network use, proven by test |
 | M5 | **Resolution** | Shadowed and collision fixtures produce the expected `loaded`, `shadowed`, `ambiguous` and merge-collision labels for all three runtimes; unmodelled runtimes say so |
 | M6 | **Blind spots** | Bundled, stripped, shaded and binary fixtures are each flagged; recovered names and inferred versions carry their method; a scan with blind spots reports `complete: false`; false-positive rate on clean fixtures within the threshold set by spike A |
 | M7 | **Matching and database** | `db update`, `db import`, `db status`; findings against the test database match golden files; scan refuses to run without a database; staleness handling |
-| M8 | **Outputs and policy** | Table, JSON (versioned schema) and SARIF (validated against the 2.1.0 schema); documented exit codes, including a distinct one for "incomplete"; OpenVEX suppression with tests for the alias gap; optional baseline comparison if adopted |
+| M8 | **Outputs and policy** | Table, JSON (versioned schema) and SARIF (validated against the 2.1.0 schema); documented exit codes; a scan with blind spots exits non-zero with its own "incomplete" code by default, with a flag to opt out; OpenVEX suppression with tests for the alias gap; optional baseline comparison if adopted |
 | M9 | **Release** | Reproducible static builds for the chosen platforms; signed artifacts, provenance and an SBOM, verified by a documented offline procedure; user documentation; `v0.1.0` tagged through a human-approved release gate |
 
 M3 comes before any cataloging so that the limits exist from the first commit
@@ -698,8 +703,8 @@ merge themselves and which wait for a person is written down in M0.
 | 0006 | Untrusted archive limits | Which limits, what defaults, and what happens on breach? |
 | 0007 | Catalog per origin, then resolve | Why not catalog a merged tree? |
 | 0008 | Runtime precedence model | What are the rules per runtime, how sure are we, and what do we do when unsure? |
-| 0009 | Blind-spot taxonomy and semantics | What counts as a blind spot, and how does it affect exit codes and "clean"? |
-| 0010 | Inferred findings | Do we match on versions recovered by heuristics, and how are they labelled? |
+| 0009 | Blind-spot taxonomy and semantics | What counts as a blind spot? Records the decision that blind spots fail the scan by default |
+| 0010 | Inferred findings | Records the decision to match heuristically recovered versions and label them `inferred`; which methods qualify? |
 | 0011 | Database lifecycle | How are update, import, staleness and offline handled? |
 | 0012 | Test determinism | Why a generated test database and synthetic fixtures? |
 | 0013 | Findings model and JSON schema versioning | What is stable output, and how does it evolve? |
@@ -707,7 +712,7 @@ merge themselves and which wait for a person is written down in M0.
 | 0015 | OpenVEX scope | Package-level only, or origin-scoped statements? |
 | 0016 | Exit codes and CI gating | Which outcomes fail a build; do we adopt a baseline comparison? |
 | 0017 | Release signing, provenance and SBOM | Which mechanisms, and how does a user verify offline? |
-| 0018 | Licence | Which licence, and is it compatible with everything we link? |
+| 0018 | Licence | Records Apache-2.0, and checks compatibility with everything we link |
 | 0019 | Extension seams | Where do fetchers, enrichment and other runtimes attach? |
 
 ---
@@ -719,7 +724,7 @@ merge themselves and which wait for a person is written down in M0.
 | Risk | Effect | Mitigation |
 |---|---|---|
 | Blind-spot detection is not credible | The project's main reason to exist goes | Spike A with kill criteria, before any product code |
-| Precedence rules are undocumented or wrong | Wrong "loaded" labels, the worst kind of error for this tool | Rules as cited data; `ambiguous` when unsure; spike B |
+| Precedence rules are undocumented or wrong | Wrong "loaded" labels, the worst kind of error for this tool | Rules as cited data; `ambiguous` when unsure; the deferred experiment as first follow-up |
 | Engine churn | A release every few weeks to stay clear of inherited advisories; Grype API or database schema breaks | Adapter packages; automated updates; ADR-0005 |
 | Binary carries code that contradicts the "no AWS" message | Credibility | Measure in the spike; document honestly; exclude if possible |
 | Hostile archives | Compromise or denial of service of CI runners | Limits first; rooted extraction; fuzzing; Syft never sees an archive |
@@ -767,16 +772,12 @@ merge themselves and which wait for a person is written down in M0.
    and any package-manager names you intend to claim are yours.
 3. **Employer open-source clearance**, before the repository is public and
    before any release.
-4. **Decision (yours): licence.**
-   - Apache-2.0 (recommended): matches Syft and Grype, carries a patent grant,
-     compatible with everything read in section 3.
-   - MIT: simpler, no patent grant.
+4. **Licence: decided, Apache-2.0**, subject to employer clearance (item 3).
 5. **Decision (yours): platforms for v0.1.0.** Recommended: linux and macOS on
    amd64 and arm64; Windows later, since path handling in the archive code
    needs its own review there.
-6. **Access for spike B:** an AWS account in which to run the five precedence
-   tests from the research note (or the public Lambda base images, for the
-   search-path questions only).
+6. **Precedence experiment: deferred past MVP1 by decision.** When it is
+   taken up, it needs an AWS account to run the five tests in the research note.
 7. **Automation access:** permission for whoever writes CI to push workflow
    files, and a protected release environment with a human approval step.
 8. **Decision (yours): the kill criteria thresholds** in section 9. They are a
