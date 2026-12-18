@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -56,6 +57,8 @@ func TestBasics(t *testing.T) {
 		{"scan without inputs", []string{"scan"}, ExitUsage, "", "--function and --runtime are required"},
 		{"bad fail-on", []string{"scan", "--function", "f", "--runtime", "r", "--fail-on", "severe"}, ExitUsage, "", "unknown --fail-on"},
 		{"db without subcommand", []string{"db"}, ExitUsage, "", "Usage: lambda-sca db"},
+		{"bad output", []string{"scan", "--function", "f", "--runtime", "r", "--output", "xml"}, ExitUsage, "", "unknown --output"},
+		{"missing vex file", []string{"scan", "--function", "f", "--runtime", "r", "--vex", "/nonexistent.json"}, ExitUsage, "", "--vex"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -76,7 +79,7 @@ func TestBasics(t *testing.T) {
 func TestScanRequest(t *testing.T) {
 	be := &fakeBackend{report: &report.Report{Complete: true}}
 	code, stdout, _ := run(be, "scan", "--function", "fn.zip", "--layer", "a.zip", "--layer", "deps=b.zip",
-		"--runtime", "python3.12", "--max-entries", "10", "--strict-blind-spots")
+		"--runtime", "python3.12", "--max-entries", "10", "--strict-blind-spots", "--output", "json")
 	if code != ExitOK {
 		t.Fatalf("code = %d", code)
 	}
@@ -147,5 +150,34 @@ func TestDB(t *testing.T) {
 	}
 	if code, _, stderr := run(&fakeBackend{}, "db", "import", "https://x/db"); code != ExitDatabase || !strings.Contains(stderr, "not a URL") {
 		t.Errorf("import URL: %d %q", code, stderr)
+	}
+}
+
+func TestVEXSuppressesGating(t *testing.T) {
+	dir := t.TempDir()
+	p := dir + "/a.vex.json"
+	doc := `{"@context":"https://openvex.dev/ns/v0.2.0","timestamp":"2026-12-01T00:00:00Z","statements":[{"vulnerability":{"name":"CVE-1"},"products":[{"@id":"pkg:npm/a"}],"status":"not_affected","justification":"component_not_present"}]}`
+	if err := os.WriteFile(p, []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := func() *report.Report {
+		return &report.Report{Complete: true,
+			Packages: []report.Package{{PURL: "pkg:npm/a@1.0.0"}},
+			Findings: []report.Finding{{ID: "GHSA-1", Aliases: []string{"CVE-1"}, Severity: "Critical", Resolution: "loaded"}}}
+	}
+	if code, _, _ := run(&fakeBackend{report: r()}, "scan", "--function", "f", "--runtime", "python3.12"); code != ExitVulnerable {
+		t.Errorf("without VEX: %d", code)
+	}
+	if code, out, _ := run(&fakeBackend{report: r()}, "scan", "--function", "f", "--runtime", "python3.12", "--vex", p, "--output", "table"); code != ExitOK || !strings.Contains(out, "vex: not_affected") {
+		t.Errorf("with VEX: %d %q", code, out)
+	}
+}
+
+func TestOutputs(t *testing.T) {
+	for _, format := range []string{"json", "table", "sarif"} {
+		code, out, _ := run(&fakeBackend{report: &report.Report{Complete: true}}, "scan", "--function", "f", "--runtime", "python3.12", "--output", format)
+		if code != ExitOK || out == "" {
+			t.Errorf("%s: %d %q", format, code, out)
+		}
 	}
 }

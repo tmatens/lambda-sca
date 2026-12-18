@@ -19,3 +19,6 @@ All notable changes are recorded here. The format follows
   Python without metadata, shaded jars, opaque binaries, skipped links and
   unreadable archives, each with a confidence, the signals that fired, any
   packages recovered, and a remediation hint.
+- `lambda-sca scan` with table, JSON and SARIF output, OpenVEX suppressions,
+  and documented exit codes (ADR-0013 to ADR-0016).
+- `lambda-sca db status`, `db update` and `db import`.

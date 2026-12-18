@@ -1,0 +1,103 @@
+package report
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/tmatens/lambda-sca/internal/blindspot"
+	"github.com/tmatens/lambda-sca/internal/scan"
+)
+
+var update = flag.Bool("update-golden", false, "rewrite golden files")
+
+func sample() *Report {
+	fn := scan.Origin{Kind: scan.FunctionOrigin, Name: "function.zip"}
+	layer := scan.Origin{Kind: scan.LayerOrigin, Layer: 0, Name: "deps"}
+	return &Report{
+		SchemaVersion: SchemaVersion,
+		Tool:          Component{Name: "lambda-sca", Version: "test"},
+		Database:      Database{Schema: "v6.1.4", Built: time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)},
+		Runtime:       scan.RuntimeInfo{ID: "python3.12", Family: "python", Modelled: true},
+		Complete:      false,
+		Packages: []Package{
+			{Index: 0, Origin: fn, Name: "requests", Version: "2.31.0", Type: "python", PURL: "pkg:pypi/requests@2.31.0", Locations: []string{"requests-2.31.0.dist-info/METADATA"}, Evidence: "installed", Resolution: Resolution{Status: "loaded"}},
+			{Index: 1, Origin: layer, Name: "requests", Version: "2.30.0", Type: "python", PURL: "pkg:pypi/requests@2.30.0", Locations: []string{"python/requests-2.30.0.dist-info/METADATA"}, Evidence: "installed", Resolution: Resolution{Status: "shadowed", ShadowedBy: &Reference{Package: 0, Origin: "function", Version: "2.31.0"}}},
+		},
+		Findings: []Finding{
+			{ID: "GHSA-9wx4-h78v-vm56", Aliases: []string{"CVE-2024-35195"}, Severity: "Medium", CVSS: 5.6, FixVersions: []string{"2.32.0"}, FixState: "fixed", Package: 0, PackageName: "requests", Version: "2.31.0", Origin: fn, Resolution: "loaded", Evidence: "installed"},
+			{ID: "GHSA-9wx4-h78v-vm56", Severity: "Medium", Package: 1, PackageName: "requests", Version: "2.30.0", Origin: layer, Resolution: "shadowed", Evidence: "installed",
+				VEX: &VEXStatus{Status: "not_affected", Justification: "vulnerable_code_not_present", Document: "a.vex.json"}},
+		},
+		BlindSpots: []BlindSpot{{Origin: fn, Finding: blindspot.Finding{Kind: blindspot.BundledJS, Path: "lib/handler.js", Confidence: blindspot.High, Signals: []string{"minified"}, Remediation: "Ship the source map."}}},
+	}
+}
+
+func golden(t *testing.T, name string, got []byte) {
+	t.Helper()
+	p := filepath.Join("testdata", name)
+	if *update {
+		if err := os.MkdirAll("testdata", 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, got, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatalf("%v (run with -update-golden)", err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("%s differs; got:\n%s", name, got)
+	}
+}
+
+func TestPresenters(t *testing.T) {
+	r := sample()
+	for _, tc := range []struct {
+		name  string
+		write func(*bytes.Buffer, *Report) error
+	}{
+		{"report.golden.json", func(b *bytes.Buffer, r *Report) error { return WriteJSON(b, r) }},
+		{"report.golden.txt", func(b *bytes.Buffer, r *Report) error { return WriteTable(b, r) }},
+		{"report.golden.sarif", func(b *bytes.Buffer, r *Report) error { return WriteSARIF(b, r) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var b bytes.Buffer
+			if err := tc.write(&b, r); err != nil {
+				t.Fatal(err)
+			}
+			golden(t, tc.name, b.Bytes())
+		})
+	}
+}
+
+func TestSARIFShape(t *testing.T) {
+	var b bytes.Buffer
+	if err := WriteSARIF(&b, sample()); err != nil {
+		t.Fatal(err)
+	}
+	var log map[string]any
+	if err := json.Unmarshal(b.Bytes(), &log); err != nil {
+		t.Fatal(err)
+	}
+	runs := log["runs"].([]any)
+	results := runs[0].(map[string]any)["results"].([]any)
+	if log["version"] != "2.1.0" || len(results) != 3 {
+		t.Fatalf("version %v, %d results", log["version"], len(results))
+	}
+	loaded := results[0].(map[string]any)
+	shadowed := results[1].(map[string]any)
+	if loaded["level"] != "warning" || shadowed["level"] != "note" || shadowed["suppressions"] == nil {
+		t.Errorf("levels/suppressions wrong: %v / %v %v", loaded["level"], shadowed["level"], shadowed["suppressions"])
+	}
+	uri := loaded["locations"].([]any)[0].(map[string]any)["physicalLocation"].(map[string]any)["artifactLocation"].(map[string]any)["uri"]
+	if uri != "function.zip/requests-2.31.0.dist-info/METADATA" {
+		t.Errorf("uri = %v", uri)
+	}
+}

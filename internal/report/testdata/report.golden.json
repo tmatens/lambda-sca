@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "lambda-sca",
+    "version": "test"
+  },
+  "engines": null,
+  "database": {
+    "schema": "v6.1.4",
+    "built": "2026-12-18T00:00:00Z"
+  },
+  "runtime": {
+    "id": "python3.12",
+    "family": "python",
+    "deprecated": false,
+    "modelled": true
+  },
+  "limits": {
+    "MaxTotalBytes": 0,
+    "MaxInspectedBytes": 0,
+    "MaxEntries": 0,
+    "MaxEntryRatio": 0,
+    "MaxArchiveRatio": 0,
+    "RatioFloorBytes": 0,
+    "MaxDepth": 0,
+    "MaxPathBytes": 0,
+    "MaxPathComponents": 0
+  },
+  "complete": false,
+  "origins": null,
+  "packages": [
+    {
+      "index": 0,
+      "origin": {
+        "kind": "function",
+        "name": "function.zip"
+      },
+      "name": "requests",
+      "version": "2.31.0",
+      "type": "python",
+      "purl": "pkg:pypi/requests@2.31.0",
+      "locations": [
+        "requests-2.31.0.dist-info/METADATA"
+      ],
+      "evidence": "installed",
+      "resolution": {
+        "status": "loaded"
+      }
+    },
+    {
+      "index": 1,
+      "origin": {
+        "kind": "layer",
+        "name": "deps"
+      },
+      "name": "requests",
+      "version": "2.30.0",
+      "type": "python",
+      "purl": "pkg:pypi/requests@2.30.0",
+      "locations": [
+        "python/requests-2.30.0.dist-info/METADATA"
+      ],
+      "evidence": "installed",
+      "resolution": {
+        "status": "shadowed",
+        "shadowedBy": {
+          "package": 0,
+          "origin": "function",
+          "version": "2.31.0"
+        }
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "GHSA-9wx4-h78v-vm56",
+      "aliases": [
+        "CVE-2024-35195"
+      ],
+      "severity": "Medium",
+      "cvss": 5.6,
+      "fixVersions": [
+        "2.32.0"
+      ],
+      "fixState": "fixed",
+      "package": 0,
+      "packageName": "requests",
+      "version": "2.31.0",
+      "origin": {
+        "kind": "function",
+        "name": "function.zip"
+      },
+      "resolution": "loaded",
+      "evidence": "installed"
+    },
+    {
+      "id": "GHSA-9wx4-h78v-vm56",
+      "severity": "Medium",
+      "fixState": "",
+      "package": 1,
+      "packageName": "requests",
+      "version": "2.30.0",
+      "origin": {
+        "kind": "layer",
+        "name": "deps"
+      },
+      "resolution": "shadowed",
+      "evidence": "installed",
+      "vex": {
+        "status": "not_affected",
+        "justification": "vulnerable_code_not_present",
+        "document": "a.vex.json"
+      }
+    }
+  ],
+  "blindSpots": [
+    {
+      "origin": {
+        "kind": "function",
+        "name": "function.zip"
+      },
+      "kind": "bundled-js",
+      "path": "lib/handler.js",
+      "confidence": "high",
+      "signals": [
+        "minified"
+      ],
+      "remediation": "Ship the source map."
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "lambda-sca",
+          "version": "test",
+          "informationUri": "https://github.com/tmatens/lambda-sca",
+          "rules": [
+            {
+              "id": "GHSA-9wx4-h78v-vm56",
+              "shortDescription": {
+                "text": "GHSA-9wx4-h78v-vm56"
+              },
+              "properties": {
+                "security-severity": "5.6",
+                "tags": [
+                  "security",
+                  "vulnerability"
+                ]
+              }
+            },
+            {
+              "id": "lambda-sca/blind-spot/bundled-js",
+              "shortDescription": {
+                "text": "Content the scan could not see into: bundled-js"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "blind-spot"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "GHSA-9wx4-h78v-vm56",
+          "level": "warning",
+          "message": {
+            "text": "requests 2.31.0 in function is affected by GHSA-9wx4-h78v-vm56 (loaded, installed). Fixed in 2.32.0."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "function.zip/requests-2.31.0.dist-info/METADATA"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "lambdaScaFinding/v1": "d92477943616b1bff29c1167fcc301b6"
+          },
+          "properties": {
+            "evidence": "installed",
+            "origin": "function",
+            "resolution": "loaded"
+          }
+        },
+        {
+          "ruleId": "GHSA-9wx4-h78v-vm56",
+          "level": "note",
+          "message": {
+            "text": "requests 2.30.0 in layer 1 (deps) is affected by GHSA-9wx4-h78v-vm56 (shadowed, installed). No fix is known."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deps/python/requests-2.30.0.dist-info/METADATA"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "lambdaScaFinding/v1": "975830896a0f99d61c05d9c4fd0e929f"
+          },
+          "suppressions": [
+            {
+              "kind": "external",
+              "status": "accepted",
+              "justification": "not_affected: vulnerable_code_not_present"
+            }
+          ],
+          "properties": {
+            "evidence": "installed",
+            "origin": "layer 1 (deps)",
+            "resolution": "shadowed"
+          }
+        },
+        {
+          "ruleId": "lambda-sca/blind-spot/bundled-js",
+          "level": "warning",
+          "message": {
+            "text": "bundled-js in function (high confidence). Ship the source map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "function.zip/lib/handler.js"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "lambdaScaBlindSpot/v1": "2ad01cfa6dd979659c4622578ccbe7ec"
+          },
+          "properties": {
+            "origin": "function",
+            "signals": [
+              "minified"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "complete": false,
+        "runtime": "python3.12"
+      }
+    }
+  ]
+}
