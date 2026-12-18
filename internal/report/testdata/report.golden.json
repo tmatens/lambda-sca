@@ -27,7 +27,20 @@
     "MaxPathComponents": 0
   },
   "complete": false,
-  "origins": null,
+  "origins": [
+    {
+      "kind": "function",
+      "name": "function.zip",
+      "files": 3,
+      "bytes": 100
+    },
+    {
+      "kind": "layer",
+      "name": "deps",
+      "files": 2,
+      "bytes": 50
+    }
+  ],
   "packages": [
     {
       "index": 0,
@@ -124,6 +137,19 @@
       "confidence": "high",
       "signals": [
         "minified"
+      ],
+      "recovered": [
+        {
+          "name": "lodash",
+          "ecosystem": "npm",
+          "method": "legal-comments"
+        },
+        {
+          "name": "axios",
+          "version": "1.6.0",
+          "ecosystem": "npm",
+          "method": "inlined-package-json"
+        }
       ],
       "remediation": "Ship the source map."
     }

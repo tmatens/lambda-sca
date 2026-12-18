@@ -68,13 +68,17 @@ Medium    GHSA-cpwx-vrp4-4pq7  jinja2    3.1.2    3.1.6     function  loaded  in
 Scan complete.
 ```
 
+The table lists findings that can fail the scan first, then those in
+shadowed copies or covered by VEX, and ends with a count of each.
+
 Without `--fail-on none` this run exits 1, because loaded High findings are
 present.
 
 ### A bundled Node.js function
 
-The same kind of dependencies, bundled and minified with esbuild, as CDK and
-SAM do by default. A scanner sees no packages here, and `lambda-sca` says so
+A function using `axios` 1.6.0, `lodash` 4.17.20 and `semver` 7.5.1, bundled
+and minified with `esbuild --bundle --minify --platform=node`, as CDK and SAM
+do by default. A scanner sees no packages here, and `lambda-sca` says so
 instead of reporting a clean result:
 
 ```console
@@ -84,14 +88,21 @@ lambda-sca dev  runtime nodejs22.x  database built 2026-12-18
 No known vulnerabilities in cataloged packages.
 
 Blind spots: content the scan could not see into
-KIND        CONFIDENCE  ORIGIN    PATH      RECOVERED
-bundled-js  high        function  index.js  4 package(s)
+KIND        CONFIDENCE  ORIGIN    PATH      RECOVERED                    COVERED BY
+bundled-js  high        function  index.js  lodash, mime-db, mime-types  -
 
-Scan INCOMPLETE: blind spots hide content from the scan. See the JSON output for remediation hints.
+To make them visible:
+  bundled-js: Bundled code hides which packages it contains. Ship the source
+    map, scan the lockfile the bundle was built from, or mark the packages
+    external so they are deployed in node_modules.
+
+Scan INCOMPLETE: blind spots hide content from the scan.
 ```
 
-Without `--allow-incomplete` this run exits 3. The JSON output lists the four
-package names recovered from the bundle and how to make it scannable.
+Without `--allow-incomplete` this run exits 3. Only a few package names
+survive minification, without versions, so nothing can be matched; the
+lockfile the bundle was built from closes the gap (see
+[Bundled functions](#bundled-functions)).
 
 ### Layers, shadowing and inferred findings (JSON)
 
@@ -213,17 +224,26 @@ bundle as covered:
 $ lambda-sca scan --function function.zip --runtime nodejs22.x --lockfile package-lock.json --fail-on none
 lambda-sca dev  runtime nodejs22.x  database built 2026-12-18
 
-SEVERITY  ID                   PACKAGE       VERSION  FIXED IN  ORIGIN    LOADED     EVIDENCE
-High      GHSA-35jh-r3h4-6jhm  lodash        4.17.20  4.17.21   function  ambiguous  declared
-High      GHSA-35jp-ww65-95wh  axios         1.6.0    1.16.0    function  ambiguous  declared
-High      GHSA-8cf7-32gw-wr33  jsonwebtoken  8.5.1    9.0.0     function  ambiguous  declared
-High      GHSA-c2qf-rxjj-qqgw  semver        7.5.1    7.5.2     function  ambiguous  declared
-High      GHSA-mrhx-c7xc-m3w5  zod           3.22.2   4.6.6     function  ambiguous  declared
+SEVERITY  ID                   PACKAGE  VERSION  FIXED IN  ORIGIN    LOADED     EVIDENCE
+High      GHSA-35jh-r3h4-6jhm  lodash   4.17.20  4.17.21   function  ambiguous  declared
+High      GHSA-35jp-ww65-95wh  axios    1.6.0    1.16.0    function  ambiguous  declared
+High      GHSA-3g43-6gmg-66jw  axios    1.6.0    1.15.2    function  ambiguous  declared
+High      GHSA-43fc-jf86-j433  axios    1.6.0    1.13.5    function  ambiguous  declared
+High      GHSA-4hjh-wcwx-xvwj  axios    1.6.0    1.12.0    function  ambiguous  declared
 ...
+37 findings in loaded or ambiguous copies.
+
+Blind spots: content the scan could not see into
+KIND        CONFIDENCE  ORIGIN    PATH      RECOVERED                    COVERED BY
+bundled-js  high        function  index.js  lodash, mime-db, mime-types  lockfile:package-lock.json
+
+Scan complete.
 ```
 
 That is the bundled function from the example above, scanned against the real
-database with the lockfile it was built from. In the evaluation's 24 bundled
+database with the lockfile it was built from. It finds the same 37
+vulnerabilities as a scan of the same function deployed with `node_modules`.
+In the evaluation's 24 bundled
 artifacts, supplying the lockfile raised the share of present vulnerabilities
 found from 8% to 100%, and every scan was complete.
 

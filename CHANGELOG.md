@@ -29,6 +29,14 @@ All notable changes are recorded here. The format follows
 - `--lockfile`: match the packages a bundle was built from, and treat the
   function's bundled-JavaScript blind spots as covered.
 
+### Changed
+
+- The table output fits an 80-column terminal better: rows show `layer N`
+  and the header lists layer names once, remediation hints are printed and
+  wrapped instead of pointing at the JSON, blind-spot rows name the
+  recovered packages, findings that can fail the scan are listed before
+  shadowed and VEX-covered ones, and a summary line counts each.
+
 ### Fixed
 
 - SARIF output for a scan with no findings and no blind spots wrote
