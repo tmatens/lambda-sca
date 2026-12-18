@@ -118,7 +118,10 @@ func buildDB(t *testing.T) string {
 	}
 	root := t.TempDir()
 	out := filepath.Join(root, "6")
-	testdb.BuildFromFlatFileDir(t, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), out, in)
+	// With no include filter, BuildFromFlatFileDir skips the build when the
+	// output directory does not exist yet (its freshness check compares
+	// against a zero time), so pass a filter that matches every advisory.
+	testdb.BuildFromFlatFileDir(t, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), out, in, "**/*.json")
 	return root
 }
 
