@@ -1,0 +1,689 @@
+{
+  "citations": {
+    "adding-layers": {
+      "url": "https://docs.aws.amazon.com/us_en/lambda/latest/dg/adding-layers.html",
+      "copied": "2026-11-16",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "The order in which you add the layers is the order in which Lambda merges the layer content.",
+      "verbatim": true
+    },
+    "chapter-layers": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/chapter-layers.md",
+      "copied": "2026-11-05",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "Layer contents are extracted into /opt.",
+      "verbatim": false
+    },
+    "packaging-layers": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/packaging-layers.html",
+      "copied": "2026-11-06",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "Layer paths table: nodejs/node_modules; nodejs/node18|node20|node22/node_modules; python; python/lib/python3.x/site-packages; java/lib.",
+      "verbatim": false
+    },
+    "python-package": {
+      "url": "https://docs.aws.amazon.com/he_il/lambda/latest/dg/python-package.md",
+      "copied": "",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "Dependencies in your deployment package also have precedence over dependencies in layers.",
+      "verbatim": true
+    },
+    "nodejs-package": {
+      "url": "https://docs.aws.amazon.com/hi_in/lambda/latest/dg/nodejs-package.html",
+      "copied": "",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "Dependencies in your deployment package also have precedence over dependencies in layers.",
+      "verbatim": true
+    },
+    "configuration-envvars": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.md",
+      "copied": "2026-11-30",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "NODE_PATH sample: /opt/nodejs/node12/node_modules/:/opt/nodejs/node_modules:$LAMBDA_RUNTIME_DIR/node_modules (stale: names node12).",
+      "verbatim": false
+    },
+    "java-package": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/java-package.md",
+      "copied": "2026-12-04",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "Lambda loads JAR files in Unicode alphabetical order. If multiple JAR files in the lib directory contain the same class, the first one is used.",
+      "verbatim": true
+    },
+    "java-layers": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/java-layers.md",
+      "copied": "",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "Dependencies go in java/lib at the root of the layer .zip file.",
+      "verbatim": false
+    },
+    "lambda-runtimes": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.md",
+      "copied": "2026-12-17",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "Supported runtimes table.",
+      "verbatim": false
+    },
+    "runtime-support-policy": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/runtime-support-policy.md",
+      "copied": "2026-12-17",
+      "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
+      "says": "Deprecated runtimes table.",
+      "verbatim": false
+    }
+  },
+  "families": {
+    "python": {
+      "roots": [
+        {
+          "id": "function",
+          "origin": "function",
+          "path": "",
+          "kind": "python-path",
+          "confidence": "documented",
+          "cite": "python-package"
+        },
+        {
+          "id": "layer-python",
+          "origin": "layer",
+          "path": "python",
+          "kind": "python-path",
+          "confidence": "documented",
+          "cite": "packaging-layers"
+        },
+        {
+          "id": "layer-site-packages",
+          "origin": "layer",
+          "path": "python/lib/python{version}/site-packages",
+          "kind": "python-path",
+          "confidence": "documented",
+          "cite": "packaging-layers"
+        }
+      ],
+      "rules": [
+        {
+          "first": "function",
+          "then": "layer-python",
+          "confidence": "documented",
+          "cite": "python-package"
+        },
+        {
+          "first": "function",
+          "then": "layer-site-packages",
+          "confidence": "documented",
+          "cite": "python-package"
+        }
+      ]
+    },
+    "nodejs": {
+      "roots": [
+        {
+          "id": "function",
+          "origin": "function",
+          "path": "node_modules",
+          "kind": "node-path",
+          "confidence": "documented",
+          "cite": "nodejs-package"
+        },
+        {
+          "id": "layer-versioned",
+          "origin": "layer",
+          "path": "nodejs/node{version}/node_modules",
+          "kind": "node-path",
+          "confidence": "documented",
+          "cite": "packaging-layers",
+          "note": "The table lists node18, node20 and node22 only; later versions are assumed to follow the pattern."
+        },
+        {
+          "id": "layer-unversioned",
+          "origin": "layer",
+          "path": "nodejs/node_modules",
+          "kind": "node-path",
+          "confidence": "documented",
+          "cite": "packaging-layers"
+        }
+      ],
+      "rules": [
+        {
+          "first": "function",
+          "then": "layer-versioned",
+          "confidence": "documented",
+          "cite": "nodejs-package"
+        },
+        {
+          "first": "function",
+          "then": "layer-unversioned",
+          "confidence": "documented",
+          "cite": "nodejs-package"
+        }
+      ]
+    },
+    "java": {
+      "roots": [
+        {
+          "id": "function-classes",
+          "origin": "function",
+          "path": "",
+          "kind": "java-classes",
+          "confidence": "documented",
+          "cite": "java-package"
+        },
+        {
+          "id": "function-lib",
+          "origin": "function",
+          "path": "lib",
+          "kind": "java-lib",
+          "confidence": "documented",
+          "cite": "java-package"
+        },
+        {
+          "id": "layer-lib",
+          "origin": "layer",
+          "path": "java/lib",
+          "kind": "java-lib",
+          "confidence": "documented",
+          "cite": "java-layers"
+        }
+      ],
+      "rules": [],
+      "orderedWithinRoot": [
+        {
+          "root": "function-lib",
+          "order": "unicode",
+          "confidence": "documented",
+          "cite": "java-package"
+        }
+      ]
+    }
+  },
+  "runtimes": [
+    {
+      "id": "nodejs26.x",
+      "family": "nodejs",
+      "version": "26",
+      "os": "AL2023",
+      "deprecation": "2029-04-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "nodejs24.x",
+      "family": "nodejs",
+      "version": "24",
+      "os": "AL2023",
+      "deprecation": "2028-04-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "nodejs22.x",
+      "family": "nodejs",
+      "version": "22",
+      "os": "AL2023",
+      "deprecation": "2027-05-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "python3.15",
+      "family": "python",
+      "version": "3.15",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "python3.14",
+      "family": "python",
+      "version": "3.14",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "python3.13",
+      "family": "python",
+      "version": "3.13",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "python3.12",
+      "family": "python",
+      "version": "3.12",
+      "os": "AL2023",
+      "deprecation": "2028-10-31",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "python3.11",
+      "family": "python",
+      "version": "3.11",
+      "os": "AL2",
+      "deprecation": "2027-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "java25",
+      "family": "java",
+      "version": "25",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "java21",
+      "family": "java",
+      "version": "21",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "java17.al2023",
+      "family": "java",
+      "version": "17",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "java11.al2023",
+      "family": "java",
+      "version": "11",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "java8.al2023",
+      "family": "java",
+      "version": "8",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "java17",
+      "family": "java",
+      "version": "17",
+      "os": "AL2",
+      "deprecation": "2027-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "java11",
+      "family": "java",
+      "version": "11",
+      "os": "AL2",
+      "deprecation": "2027-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "java8.al2",
+      "family": "java",
+      "version": "8",
+      "os": "AL2",
+      "deprecation": "2027-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "dotnet10",
+      "family": "dotnet",
+      "version": "10",
+      "os": "AL2023",
+      "deprecation": "2028-11-14",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "ruby4.0",
+      "family": "ruby",
+      "version": "4.0",
+      "os": "AL2023",
+      "deprecation": "2029-03-31",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "ruby3.4",
+      "family": "ruby",
+      "version": "3.4",
+      "os": "AL2023",
+      "deprecation": "2028-03-31",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "ruby3.3",
+      "family": "ruby",
+      "version": "3.3",
+      "os": "AL2023",
+      "deprecation": "2027-03-31",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "provided.al2023",
+      "family": "provided",
+      "version": "",
+      "os": "AL2023",
+      "deprecation": "2029-06-30",
+      "status": "supported",
+      "cite": "lambda-runtimes"
+    },
+    {
+      "id": "dotnet8",
+      "family": "dotnet",
+      "version": "8",
+      "os": "AL2023",
+      "deprecation": "2026-11-10",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "dotnet9",
+      "family": "dotnet",
+      "version": "9",
+      "os": "AL2023",
+      "deprecation": "2026-11-10",
+      "status": "deprecated",
+      "cite": "runtime-support-policy",
+      "containerOnly": true
+    },
+    {
+      "id": "python3.10",
+      "family": "python",
+      "version": "3.10",
+      "os": "AL2",
+      "deprecation": "2026-10-31",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "provided.al2",
+      "family": "provided",
+      "version": "",
+      "os": "AL2",
+      "deprecation": "2026-07-31",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs20.x",
+      "family": "nodejs",
+      "version": "20",
+      "os": "AL2023",
+      "deprecation": "2026-04-30",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "ruby3.2",
+      "family": "ruby",
+      "version": "3.2",
+      "os": "AL2",
+      "deprecation": "2026-03-31",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "python3.9",
+      "family": "python",
+      "version": "3.9",
+      "os": "AL2",
+      "deprecation": "2025-12-15",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs18.x",
+      "family": "nodejs",
+      "version": "18",
+      "os": "AL2",
+      "deprecation": "2025-09-01",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "dotnet6",
+      "family": "dotnet",
+      "version": "6",
+      "os": "AL2",
+      "deprecation": "2024-12-20",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "python3.8",
+      "family": "python",
+      "version": "3.8",
+      "os": "AL2",
+      "deprecation": "2024-10-14",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs16.x",
+      "family": "nodejs",
+      "version": "16",
+      "os": "AL2",
+      "deprecation": "2024-06-12",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "dotnet7",
+      "family": "dotnet",
+      "version": "7",
+      "os": "AL2",
+      "deprecation": "2024-05-14",
+      "status": "deprecated",
+      "cite": "runtime-support-policy",
+      "containerOnly": true
+    },
+    {
+      "id": "java8",
+      "family": "java",
+      "version": "8",
+      "os": "AL1",
+      "deprecation": "2024-01-08",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "go1.x",
+      "family": "go",
+      "version": "1",
+      "os": "AL1",
+      "deprecation": "2024-01-08",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "provided",
+      "family": "provided",
+      "version": "",
+      "os": "AL1",
+      "deprecation": "2024-01-08",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "ruby2.7",
+      "family": "ruby",
+      "version": "2.7",
+      "os": "AL2",
+      "deprecation": "2023-12-07",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs14.x",
+      "family": "nodejs",
+      "version": "14",
+      "os": "AL2",
+      "deprecation": "2023-12-04",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "python3.7",
+      "family": "python",
+      "version": "3.7",
+      "os": "AL1",
+      "deprecation": "2023-12-04",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "dotnetcore3.1",
+      "family": "dotnet",
+      "version": "3.1",
+      "os": "AL2",
+      "deprecation": "2023-04-03",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs12.x",
+      "family": "nodejs",
+      "version": "12",
+      "os": "AL2",
+      "deprecation": "2023-03-31",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "python3.6",
+      "family": "python",
+      "version": "3.6",
+      "os": "AL1",
+      "deprecation": "2022-07-18",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "dotnet5.0",
+      "family": "dotnet",
+      "version": "5.0",
+      "os": "AL2",
+      "deprecation": "2022-05-10",
+      "status": "deprecated",
+      "cite": "runtime-support-policy",
+      "containerOnly": true
+    },
+    {
+      "id": "dotnetcore2.1",
+      "family": "dotnet",
+      "version": "2.1",
+      "os": "AL1",
+      "deprecation": "2022-01-05",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs10.x",
+      "family": "nodejs",
+      "version": "10",
+      "os": "AL2",
+      "deprecation": "2021-07-30",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "ruby2.5",
+      "family": "ruby",
+      "version": "2.5",
+      "os": "AL1",
+      "deprecation": "2021-07-30",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "python2.7",
+      "family": "python",
+      "version": "2.7",
+      "os": "AL1",
+      "deprecation": "2021-07-15",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs8.10",
+      "family": "nodejs",
+      "version": "8",
+      "os": "AL1",
+      "deprecation": "2020-03-06",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs4.3",
+      "family": "nodejs",
+      "version": "4",
+      "os": "AL1",
+      "deprecation": "2020-03-05",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs4.3-edge",
+      "family": "nodejs",
+      "version": "4",
+      "os": "AL1",
+      "deprecation": "2020-03-05",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs6.10",
+      "family": "nodejs",
+      "version": "6",
+      "os": "AL1",
+      "deprecation": "2019-08-12",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "dotnetcore1.0",
+      "family": "dotnet",
+      "version": "1.0",
+      "os": "AL1",
+      "deprecation": "2019-06-27",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "dotnetcore2.0",
+      "family": "dotnet",
+      "version": "2.0",
+      "os": "AL1",
+      "deprecation": "2019-05-30",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    },
+    {
+      "id": "nodejs",
+      "family": "nodejs",
+      "version": "0.10",
+      "os": "AL1",
+      "deprecation": "2016-08-30",
+      "status": "deprecated",
+      "cite": "runtime-support-policy"
+    }
+  ]
+}

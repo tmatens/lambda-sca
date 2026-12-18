@@ -11,3 +11,7 @@ All notable changes are recorded here. The format follows
 - `lambda-sca version` and `lambda-sca help`.
 - Safe archive ingestion (`internal/archive`): every limit in ADR-0006,
   extraction through `os.Root`, nested archives checked without extraction.
+- Runtime model (`internal/runtime`): every current and deprecated Lambda
+  runtime identifier, search roots and documented precedence rules for Python,
+  Node.js and Java, each with its citation (ADR-0008).
+- `lambda-sca runtimes` lists accepted runtime identifiers.

@@ -18,6 +18,7 @@ func TestRun(t *testing.T) {
 		{"version", []string{"version"}, ExitOK, "lambda-sca dev\n", ""},
 		{"version flag", []string{"--version"}, ExitOK, "lambda-sca dev\n", ""},
 		{"help", []string{"help"}, ExitOK, "Usage:", ""},
+		{"runtimes", []string{"runtimes"}, ExitOK, "python3.13 ", ""},
 		{"unknown", []string{"frobnicate"}, ExitUsage, "", `unknown command "frobnicate"`},
 	}
 	for _, tt := range tests {
