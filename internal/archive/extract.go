@@ -73,6 +73,9 @@ type Nested struct {
 	// Problem is set when the archive could not be read, for example a
 	// corrupt jar. It is then a blind spot; nothing in it was checked.
 	Problem string
+	// Names are the archive's regular-file entry names, so later stages can
+	// inspect a nested archive's layout without opening it again.
+	Names []string `json:"-"`
 }
 
 const (

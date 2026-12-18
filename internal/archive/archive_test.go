@@ -127,6 +127,8 @@ func TestExtractClean(t *testing.T) {
 	}
 	if len(m.Nested) != 1 || m.Nested[0].Path != "java/lib/a.jar" || m.Nested[0].Entries != 2 || m.Nested[0].Problem != "" {
 		t.Errorf("Nested = %+v, want one clean entry for java/lib/a.jar with 2 entries", m.Nested)
+	} else if got := strings.Join(m.Nested[0].Names, ","); got != "META-INF/MANIFEST.MF,com/example/A.class" {
+		t.Errorf("Nested names = %s", got)
 	}
 	got, err := os.ReadFile(filepath.Join(s.dest, "python/pkg/__init__.py"))
 	if err != nil || string(got) != "print('hi')\n" {
