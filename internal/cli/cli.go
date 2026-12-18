@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"runtime/debug"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -22,7 +23,45 @@ import (
 
 // Version is the tool version, set at build time with
 // -ldflags "-X github.com/tmatens/lambda-sca/internal/cli.Version=...".
+// Use ToolVersion to read it.
 var Version = "dev"
+
+// ToolVersion is Version when the build set it. Otherwise it is what the Go
+// toolchain recorded: the module version for 'go install ...@vX.Y.Z', or
+// "dev+" and the commit for a build from a checkout, with "-dirty" when the
+// checkout had uncommitted changes. A report then says which source
+// produced it.
+func ToolVersion() string {
+	if Version != "dev" {
+		return Version
+	}
+	bi, ok := debug.ReadBuildInfo()
+	if !ok {
+		return Version
+	}
+	return versionFrom(bi)
+}
+
+func versionFrom(bi *debug.BuildInfo) string {
+	if v := bi.Main.Version; v != "" && v != "(devel)" {
+		return v
+	}
+	var rev, dirty string
+	for _, s := range bi.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = s.Value
+		case "vcs.modified":
+			if s.Value == "true" {
+				dirty = "-dirty"
+			}
+		}
+	}
+	if rev == "" {
+		return "dev"
+	}
+	return "dev+" + rev[:min(12, len(rev))] + dirty
+}
 
 // Exit codes (ADR-0016). When several apply, the lowest non-zero one wins.
 const (
@@ -89,7 +128,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, be Backen
 	}
 	switch args[0] {
 	case "version", "--version":
-		fmt.Fprintf(stdout, "lambda-sca %s\n", Version)
+		fmt.Fprintf(stdout, "lambda-sca %s\n", ToolVersion())
 		return ExitOK
 	case "runtimes":
 		printRuntimes(stdout)

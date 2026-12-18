@@ -36,6 +36,10 @@ All notable changes are recorded here. The format follows
   wrapped instead of pointing at the JSON, blind-spot rows name the
   recovered packages, findings that can fail the scan are listed before
   shadowed and VEX-covered ones, and a summary line counts each.
+- A binary built from source reports the version Go recorded instead of
+  `dev`: the module version for `go install`, or a pseudo-version naming the
+  commit (and `+dirty`) for a build from a checkout. `lambda-sca version`
+  and the report header both show it. Release builds are unchanged.
 
 ### Fixed
 

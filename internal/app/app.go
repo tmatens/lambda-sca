@@ -253,7 +253,7 @@ func (Backend) Scan(ctx context.Context, req cli.ScanRequest) (*report.Report, e
 		Limits:               req.Limits,
 		DB:                   cfg,
 		PossibleIsIncomplete: req.PossibleIsIncomplete,
-		ToolVersion:          cli.Version,
+		ToolVersion:          cli.ToolVersion(),
 	})
 }
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -247,5 +248,40 @@ func TestScanLimitHint(t *testing.T) {
 		if code != ExitInputRejected || !strings.Contains(stderr, tt.want) {
 			t.Errorf("exit %d, stderr %q; want %d and %q", code, stderr, ExitInputRejected, tt.want)
 		}
+	}
+}
+func TestVersionFrom(t *testing.T) {
+	setting := func(kv ...string) []debug.BuildSetting {
+		var s []debug.BuildSetting
+		for i := 0; i < len(kv); i += 2 {
+			s = append(s, debug.BuildSetting{Key: kv[i], Value: kv[i+1]})
+		}
+		return s
+	}
+	for _, tt := range []struct {
+		bi   debug.BuildInfo
+		want string
+	}{
+		{debug.BuildInfo{Main: debug.Module{Version: "v1.2.3"}}, "v1.2.3"},
+		{debug.BuildInfo{Main: debug.Module{Version: "v0.0.0-20261218230622-46550d517d39+dirty"}}, "v0.0.0-20261218230622-46550d517d39+dirty"},
+		{debug.BuildInfo{Main: debug.Module{Version: "(devel)"}, Settings: setting("vcs.revision", "46550d517d39aa00", "vcs.modified", "false")}, "dev+46550d517d39"},
+		{debug.BuildInfo{Main: debug.Module{Version: "(devel)"}, Settings: setting("vcs.revision", "46550d5", "vcs.modified", "true")}, "dev+46550d5-dirty"},
+		{debug.BuildInfo{Main: debug.Module{Version: "(devel)"}}, "dev"},
+	} {
+		if got := versionFrom(&tt.bi); got != tt.want {
+			t.Errorf("versionFrom(%+v) = %q, want %q", tt.bi.Main, got, tt.want)
+		}
+	}
+}
+
+func TestToolVersionPrefersLinkedVersion(t *testing.T) {
+	old := Version
+	t.Cleanup(func() { Version = old })
+	Version = "v9.9.9"
+	if got := ToolVersion(); got != "v9.9.9" {
+		t.Errorf("ToolVersion() = %q", got)
+	}
+	if _, out, _ := run(&fakeBackend{}, "version"); out != "lambda-sca v9.9.9\n" {
+		t.Errorf("version printed %q", out)
 	}
 }
