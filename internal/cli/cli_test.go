@@ -210,3 +210,42 @@ func TestOutputs(t *testing.T) {
 		}
 	}
 }
+
+func TestScanLimitFlags(t *testing.T) {
+	base := []string{"scan", "--function", "f", "--runtime", "python3.12"}
+	for _, tt := range []struct {
+		flags []string
+		want  string
+	}{
+		{[]string{"--max-total-bytes", "0"}, "--max-total-bytes must be positive, got 0"},
+		{[]string{"--max-total-bytes", "-5"}, "--max-total-bytes must be positive, got -5"},
+		{[]string{"--max-entries", "0"}, "--max-entries must be positive, got 0"},
+		{[]string{"--max-nesting", "-1"}, "--max-nesting must be 0 or more, got -1"},
+	} {
+		be := &fakeBackend{report: &report.Report{Complete: true}}
+		code, _, stderr := run(be, append(base, tt.flags...)...)
+		if code != ExitUsage || !strings.Contains(stderr, tt.want) {
+			t.Errorf("%v: exit %d, stderr %q; want %d and %q", tt.flags, code, stderr, ExitUsage, tt.want)
+		}
+	}
+	// --max-nesting 0 is valid: no nested archive is accepted.
+	if code, _, stderr := run(&fakeBackend{report: &report.Report{Complete: true}}, append(base, "--max-nesting", "0")...); code != ExitOK {
+		t.Errorf("--max-nesting 0: exit %d, %s", code, stderr)
+	}
+}
+
+func TestScanLimitHint(t *testing.T) {
+	for _, tt := range []struct {
+		err  error
+		want string
+	}{
+		{&archive.LimitError{Limit: "total bytes", Max: 10, Entry: "a"}, `total bytes limit (10) exceeded at "a"; if the archive is trusted, --max-total-bytes raises the limit`},
+		{&archive.LimitError{Limit: "nesting depth", Max: 3}, "--max-nesting raises the limit"},
+		{&archive.LimitError{Limit: "entry compression ratio", Max: 200, Entry: "a"}, `entry compression ratio limit (200) exceeded at "a"` + "\n"},
+	} {
+		code, _, stderr := run(&fakeBackend{err: tt.err}, "scan", "--function", "f", "--runtime", "python3.12")
+		if code != ExitInputRejected || !strings.Contains(stderr, tt.want) {
+			t.Errorf("exit %d, stderr %q; want %d and %q", code, stderr, ExitInputRejected, tt.want)
+		}
+	}
+}

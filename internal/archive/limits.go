@@ -62,11 +62,24 @@ func DefaultLimits() Limits {
 
 // Validate reports a configuration that cannot work.
 func (l Limits) Validate() error {
-	switch {
-	case l.MaxTotalBytes <= 0, l.MaxInspectedBytes <= 0, l.MaxEntries <= 0,
-		l.MaxEntryRatio <= 0, l.MaxArchiveRatio <= 0, l.RatioFloorBytes < 0,
-		l.MaxDepth < 0, l.MaxPathBytes <= 0, l.MaxPathComponents <= 0:
-		return fmt.Errorf("archive: invalid limits %+v", l)
+	for _, c := range []struct {
+		name string
+		v    int64
+		min  int64
+	}{
+		{"MaxTotalBytes", l.MaxTotalBytes, 1},
+		{"MaxInspectedBytes", l.MaxInspectedBytes, 1},
+		{"MaxEntries", int64(l.MaxEntries), 1},
+		{"MaxEntryRatio", l.MaxEntryRatio, 1},
+		{"MaxArchiveRatio", l.MaxArchiveRatio, 1},
+		{"RatioFloorBytes", l.RatioFloorBytes, 0},
+		{"MaxDepth", int64(l.MaxDepth), 0},
+		{"MaxPathBytes", int64(l.MaxPathBytes), 1},
+		{"MaxPathComponents", int64(l.MaxPathComponents), 1},
+	} {
+		if c.v < c.min {
+			return fmt.Errorf("archive: invalid limits: %s is %d, must be at least %d", c.name, c.v, c.min)
+		}
 	}
 	return nil
 }

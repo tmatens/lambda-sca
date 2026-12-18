@@ -76,6 +76,10 @@ All notable changes are recorded here. The format follows
   shared one engine package ID, so every finding went to the last copy and
   the others, including a loaded function copy, showed none. Each copy now
   carries its findings.
+- `--max-total-bytes`, `--max-entries` and `--max-nesting` with a zero or
+  negative value exited 10 with a Go struct dump. They now exit 2 with a
+  message naming the flag. An exceeded limit that a flag can raise names
+  that flag.
 
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
