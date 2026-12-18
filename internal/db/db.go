@@ -20,17 +20,19 @@ import (
 	v6dist "github.com/anchore/grype/grype/db/v6/distribution"
 	v6inst "github.com/anchore/grype/grype/db/v6/installation"
 	"github.com/anchore/grype/grype/vulnerability"
+
+	"github.com/tmatens/lambda-sca/internal/errs"
 )
 
 // DefaultMaxAge is how old a database may be before a scan refuses it.
 // Grype's own default is five days; lambda-sca matches it.
 const DefaultMaxAge = 5 * 24 * time.Hour
 
-// ErrNoDatabase means no database is installed.
-var ErrNoDatabase = errors.New("no vulnerability database installed; run 'lambda-sca db update' or 'lambda-sca db import <file>'")
-
-// ErrStale means the installed database is older than the maximum age.
-var ErrStale = errors.New("vulnerability database is too old")
+// Error classes, shared with the CLI through internal/errs.
+var (
+	ErrNoDatabase = errs.ErrNoDatabase
+	ErrStale      = errs.ErrStale
+)
 
 // Config locates and judges the database.
 type Config struct {
