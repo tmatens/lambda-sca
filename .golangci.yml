@@ -19,6 +19,18 @@ linters:
         - fmt.Fprintf
         - fmt.Fprintln
 
+  exclusions:
+    rules:
+      # Tests create scratch directories and files; their permissions are not
+      # a security boundary.
+      - path: _test\.go
+        linters: [gosec]
+      # fixturegen writes deliberately malformed archives from small in-memory
+      # inputs; its integer conversions into ZIP header fields are the point.
+      - path: internal/fixturegen/
+        linters: [gosec]
+        text: G115
+
 formatters:
   enable:
     - gofmt
