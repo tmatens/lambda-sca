@@ -84,6 +84,11 @@ All notable changes are recorded here. The format follows
   negative value exited 10 with a Go struct dump. They now exit 2 with a
   message naming the flag. An exceeded limit that a flag can raise names
   that flag.
+- A function deployed as one jar, holding its own classes and one shaded
+  dependency with `META-INF` stripped, scanned clean and exited 0; log4j-core
+  2.14.1 shaded this way went unreported. Two package roots with no Maven
+  descriptor in a function jar are now a `shaded-jar` blind spot, and the
+  scan exits 3.
 
 - An archive holding two files whose names differ only in case (`Mod.py` and
   `mod.py`) failed with exit 10 on a case-insensitive file system, the macOS

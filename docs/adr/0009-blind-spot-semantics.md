@@ -87,3 +87,14 @@ alone: a library in a gem directory with no identified specification under
 the same prefix is still reported. It was added after the OpenTelemetry Ruby
 layer exited 3 for the native extensions of google-protobuf and bigdecimal,
 both of which had been identified and matched.
+## Amendment, 2026-12-18: shaded function jars
+
+A jar in `lib/` is flagged `shaded-jar` when its classes span three or more
+top-level package roots with fewer Maven descriptors than roots; the
+cataloger identifies an ordinary library jar by its manifest and file name.
+A function deployed as one jar is extracted into `/var/task`, where nothing
+identifies loose classes, so there two roots with no descriptor at all are
+enough. Desktop testing found the gap: log4j-core 2.14.1's classes shaded
+into a function jar with `META-INF` stripped produced a clean report and
+exit 0. A function whose own code spans two roots is a false positive that
+`--accept-blind-spot` can record.

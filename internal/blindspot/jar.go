@@ -19,7 +19,7 @@ func detectJars(idx *fileIndex) ([]Finding, error) {
 		if n.Format != "zip" || n.Problem != "" || path.Ext(strings.ToLower(p)) != ".jar" && path.Ext(strings.ToLower(p)) != ".war" && path.Ext(strings.ToLower(p)) != ".ear" {
 			continue
 		}
-		if f, ok := analyseJar(p, n.Names); ok {
+		if f, ok := analyseJar(p, n.Names, false); ok {
 			out = append(out, f)
 		}
 	}
@@ -34,7 +34,7 @@ func detectJars(idx *fileIndex) ([]Finding, error) {
 		}
 	}
 	if len(loose) > 0 {
-		if f, ok := analyseJar("", loose); ok {
+		if f, ok := analyseJar("", loose, true); ok {
 			f.Path = "./"
 			f.SubKind = "function-jar"
 			out = append(out, f)
@@ -45,8 +45,14 @@ func detectJars(idx *fileIndex) ([]Finding, error) {
 
 // analyseJar flags a jar whose classes span several top-level package roots
 // with fewer Maven descriptors than roots, or that contains relocated
-// packages. A library jar has one or two roots (spike A).
-func analyseJar(p string, names []string) (Finding, bool) {
+// packages. A library jar has one or two roots (spike A), and the cataloger
+// identifies a library jar by its manifest and file name anyway.
+//
+// loose is set for a function deployed as one jar, whose classes Lambda
+// extracts into /var/task. Nothing identifies loose classes, so two roots
+// with no descriptor at all are enough: one may be the function's own code,
+// the other was merged in without anything naming its version.
+func analyseJar(p string, names []string, loose bool) (Finding, bool) {
 	f := Finding{Kind: ShadedJar, Path: p, Remediation: shadedRemediation}
 	descriptors := 0
 	roots := map[string]bool{}
@@ -66,7 +72,7 @@ func analyseJar(p string, names []string) (Finding, bool) {
 			roots[parts[0]+"."+parts[1]] = true
 		}
 	}
-	if len(roots) >= 3 && descriptors < len(roots) {
+	if len(roots) >= 3 && descriptors < len(roots) || loose && len(roots) >= 2 && descriptors == 0 {
 		f.Signals = appendUnique(f.Signals, "merged-without-descriptors")
 	}
 	if len(f.Signals) == 0 {

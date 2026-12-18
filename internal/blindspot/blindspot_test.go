@@ -220,6 +220,33 @@ func TestJars(t *testing.T) {
 	if s := summary(got); !strings.HasPrefix(s, "shaded-jar:./:high") || strings.Contains(s, "opaque-binary") {
 		t.Errorf("uber-jar function: %s", s)
 	}
+
+	// Loose classes in a function jar: two roots with no descriptor at all
+	// are flagged, as when log4j-core is shaded in with its META-INF
+	// stripped; one root, or descriptors kept, are not.
+	class := file("\xca\xfe\xba\xbe\x00\x00\x00\x41")
+	pom := file("version=1\n")
+	for _, tt := range []struct {
+		name  string
+		files fstest.MapFS
+		want  string
+	}{
+		{"two roots, no descriptors", fstest.MapFS{"com/example/H.class": class, "org/apache/logging/log4j/core/Logger.class": class}, "shaded-jar:./:high com.example@ org.apache@"},
+		{"own code only", fstest.MapFS{"com/example/H.class": class, "com/example/model/M.class": class}, ""},
+		{"two roots, descriptors kept", fstest.MapFS{
+			"com/example/H.class": class, "org/apache/logging/log4j/core/Logger.class": class,
+			"META-INF/maven/com.example/app/pom.properties":                     pom,
+			"META-INF/maven/org.apache.logging.log4j/log4j-core/pom.properties": pom,
+		}, ""},
+	} {
+		if got := summary(detect(t, tt.files, &archive.Manifest{})); got != tt.want {
+			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
+		}
+	}
+	// The same two roots inside lib/x.jar are left to the cataloger.
+	if got := detect(t, fstest.MapFS{}, nested("com/example/H.class", "org/apache/logging/log4j/core/Logger.class")); len(got) != 0 {
+		t.Errorf("two-root library jar flagged: %s", summary(got))
+	}
 }
 
 func TestBinaries(t *testing.T) {
