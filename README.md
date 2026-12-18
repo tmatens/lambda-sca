@@ -196,7 +196,7 @@ versioned schema, ADR-0013), `--output sarif` for code-scanning platforms
 | 1 | A loaded or ambiguous finding at or above `--fail-on` (default `high`) |
 | 2 | Usage error |
 | 3 | Incomplete: blind spots hide content (`--allow-incomplete` to accept) |
-| 4 | Input rejected: unsafe or oversized archive, unknown runtime |
+| 4 | Input rejected: unsafe or oversized archive, unknown runtime, or an input file (archive, `--vex`, `--lockfile`) that is missing or unreadable |
 | 5 | Vulnerability database missing or older than `--max-db-age` (default 5 days) |
 | 10 | Internal error |
 

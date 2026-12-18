@@ -17,7 +17,7 @@ comparison gate waits until after MVP1.
 | 1 | A finding at or above `--fail-on` (default `high`) in a copy that is loaded or ambiguous, without a VEX `not_affected` or `fixed` statement |
 | 2 | Usage error |
 | 3 | Incomplete: a blind spot at the gating confidence (`--allow-incomplete` turns this off; `--strict-blind-spots` adds "possible" ones) |
-| 4 | Input rejected: unsafe or oversized archive, unknown runtime, missing file |
+| 4 | Input rejected: unsafe or oversized archive, unknown runtime, or a missing, unreadable or malformed input file (function, layer, `--vex`, `--lockfile`) |
 | 5 | Vulnerability database missing or stale |
 | 10 | Internal error |
 

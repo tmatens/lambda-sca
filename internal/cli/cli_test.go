@@ -58,7 +58,13 @@ func TestBasics(t *testing.T) {
 		{"bad fail-on", []string{"scan", "--function", "f", "--runtime", "r", "--fail-on", "severe"}, ExitUsage, "", "unknown --fail-on"},
 		{"db without subcommand", []string{"db"}, ExitUsage, "", "Usage: lambda-sca db"},
 		{"bad output", []string{"scan", "--function", "f", "--runtime", "r", "--output", "xml"}, ExitUsage, "", "unknown --output"},
-		{"missing vex file", []string{"scan", "--function", "f", "--runtime", "r", "--vex", "/nonexistent.json"}, ExitUsage, "", "--vex"},
+		{"missing vex file", []string{"scan", "--function", "f", "--runtime", "r", "--vex", "/nonexistent.json"}, ExitInputRejected, "", "--vex /nonexistent.json: file not found"},
+		{"bad fail-on lists values", []string{"scan", "--function", "f", "--runtime", "r", "--fail-on", "severe"}, ExitUsage, "", "use negligible, low, medium, high, critical or none"},
+		{"db help", []string{"db", "help"}, ExitOK, "Subcommands:", ""},
+		{"db -h", []string{"db", "-h"}, ExitOK, "Subcommands:", ""},
+		{"db --help", []string{"db", "--help"}, ExitOK, "Subcommands:", ""},
+		{"db status -h", []string{"db", "status", "-h"}, ExitOK, "", "-db-dir"},
+		{"db unknown", []string{"db", "frob"}, ExitUsage, "", `unknown subcommand "frob"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -170,6 +176,27 @@ func TestVEXSuppressesGating(t *testing.T) {
 	}
 	if code, out, _ := run(&fakeBackend{report: r()}, "scan", "--function", "f", "--runtime", "python3.12", "--vex", p, "--output", "table"); code != ExitOK || !strings.Contains(out, "vex: not_affected") {
 		t.Errorf("with VEX: %d %q", code, out)
+	}
+}
+
+func TestVEXRejectsMalformedDocuments(t *testing.T) {
+	dir := t.TempDir()
+	for name, doc := range map[string]string{
+		"garbage.json": "not json at all\n",
+		"notvex.json":  `{"hello": "world"}`,
+	} {
+		p := dir + "/" + name
+		if err := os.WriteFile(p, []byte(doc), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		code, _, stderr := run(&fakeBackend{report: &report.Report{Complete: true}}, "scan", "--function", "f", "--runtime", "python3.12", "--vex", p)
+		if code != ExitInputRejected || !strings.Contains(stderr, "--vex "+p) {
+			t.Errorf("%s: exit %d, stderr %q", name, code, stderr)
+		}
+	}
+	_, _, stderr := run(&fakeBackend{}, "scan", "--function", "f", "--runtime", "python3.12", "--vex", dir+"/garbage.json")
+	if !strings.Contains(stderr, "not valid JSON") {
+		t.Errorf("stderr = %q, want it to say the file is not valid JSON", stderr)
 	}
 }
 

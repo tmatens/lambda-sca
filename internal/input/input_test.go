@@ -52,8 +52,8 @@ func TestLocalSourceErrors(t *testing.T) {
 	}{
 		{"no function", LocalSource{Runtime: "python3.12"}, "no function archive"},
 		{"no runtime", LocalSource{Function: fn}, "no runtime"},
-		{"missing function", LocalSource{Function: filepath.Join(dir, "nope.zip"), Runtime: "x"}, "nope.zip"},
-		{"missing layer", LocalSource{Function: fn, Layers: []string{"name=" + filepath.Join(dir, "gone.zip")}, Runtime: "x"}, "gone.zip"},
+		{"missing function", LocalSource{Function: filepath.Join(dir, "nope.zip"), Runtime: "x"}, "function archive " + filepath.Join(dir, "nope.zip") + ": file not found"},
+		{"missing layer", LocalSource{Function: fn, Layers: []string{"name=" + filepath.Join(dir, "gone.zip")}, Runtime: "x"}, "layer archive " + filepath.Join(dir, "gone.zip") + ": file not found"},
 		{"directory", LocalSource{Function: dir, Runtime: "x"}, "not a regular file"},
 	}
 	for _, tt := range tests {

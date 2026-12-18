@@ -49,8 +49,28 @@ func TestMissingDatabase(t *testing.T) {
 	if err != nil || st.Installed {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
-	if _, _, err := c.Open(); !errors.Is(err, ErrNoDatabase) {
+	_, _, err = c.Open()
+	if !errors.Is(err, ErrNoDatabase) {
 		t.Fatalf("err = %v, want ErrNoDatabase", err)
+	}
+	// The suggested commands must act on the directory that was searched,
+	// or following them leaves this scan failing the same way.
+	if want := "db update --db-dir " + c.Root; !strings.Contains(err.Error(), want) {
+		t.Errorf("err = %q, want it to suggest %q", err, want)
+	}
+	if !strings.Contains(err.Error(), st.Path) {
+		t.Errorf("err = %q, want it to name %s", err, st.Path)
+	}
+}
+
+func TestDirFlagQuotes(t *testing.T) {
+	if got := (Config{Root: "/tmp/my db"}).dirFlag(); got != " --db-dir '/tmp/my db'" {
+		t.Errorf("dirFlag = %q", got)
+	}
+	if def, err := DefaultRoot(); err == nil {
+		if got := (Config{Root: def}).dirFlag(); got != "" {
+			t.Errorf("default root: dirFlag = %q, want empty", got)
+		}
 	}
 }
 

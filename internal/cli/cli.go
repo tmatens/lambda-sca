@@ -154,18 +154,18 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	}
 	threshold, ok := severities[strings.ToLower(*failOn)]
 	if !ok && *failOn != "none" {
-		fmt.Fprintf(stderr, "lambda-sca scan: unknown --fail-on %q\n", *failOn)
+		fmt.Fprintf(stderr, "lambda-sca scan: unknown --fail-on %q; use negligible, low, medium, high, critical or none\n", *failOn)
 		return ExitUsage
 	}
 	write, ok := writers[*output]
 	if !ok {
-		fmt.Fprintf(stderr, "lambda-sca scan: unknown --output %q\n", *output)
+		fmt.Fprintf(stderr, "lambda-sca scan: unknown --output %q; use table, json or sarif\n", *output)
 		return ExitUsage
 	}
 	statements, err := vex.Load(vexFiles...)
 	if err != nil {
-		fmt.Fprintf(stderr, "lambda-sca scan: --vex: %v\n", err)
-		return ExitUsage
+		fmt.Fprintf(stderr, "lambda-sca: %v\n", err)
+		return errorCode(err)
 	}
 	if req.Function == "" || req.Runtime == "" {
 		fmt.Fprintln(stderr, "lambda-sca scan: --function and --runtime are required")
@@ -219,16 +219,36 @@ func errorCode(err error) int {
 	return ExitInternal
 }
 
+const dbUsage = `Usage: lambda-sca db <subcommand> [--db-dir DIR]
+
+Subcommands:
+  status         Show the installed database, its build time and whether it is stale
+  update         Download the latest database (the only command that uses the network)
+  import <file>  Install a database archive or vulnerability.db copied from another machine
+
+Flags:
+  --db-dir DIR       database directory (default: the user cache directory)
+  --max-db-age DUR   age above which status reports the database stale (default 120h)
+`
+
 func runDB(args []string, stdout, stderr io.Writer, be Backend) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "Usage: lambda-sca db status|update|import <file> [--db-dir DIR]")
+		fmt.Fprint(stderr, dbUsage)
 		return ExitUsage
+	}
+	switch args[0] {
+	case "help", "-h", "-help", "--help":
+		fmt.Fprint(stdout, dbUsage)
+		return ExitOK
 	}
 	fs := flag.NewFlagSet("db "+args[0], flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	dir := fs.String("db-dir", "", "vulnerability database directory (default: the user cache directory)")
-	maxAge := fs.Duration("max-db-age", 0, "maximum age (status only)")
+	maxAge := fs.Duration("max-db-age", 0, "age above which status reports the database stale (default 120h)")
 	if err := fs.Parse(args[1:]); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return ExitOK
+		}
 		return ExitUsage
 	}
 	switch args[0] {
@@ -276,7 +296,7 @@ func runDB(args []string, stdout, stderr io.Writer, be Backend) int {
 		fmt.Fprintln(stdout, "Database imported.")
 		return ExitOK
 	}
-	fmt.Fprintf(stderr, "lambda-sca db: unknown subcommand %q\n", args[0])
+	fmt.Fprintf(stderr, "lambda-sca db: unknown subcommand %q\n\n%s", args[0], dbUsage)
 	return ExitUsage
 }
 

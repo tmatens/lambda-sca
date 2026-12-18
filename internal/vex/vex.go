@@ -8,12 +8,15 @@ package vex
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/tmatens/lambda-sca/internal/errs"
 	"github.com/tmatens/lambda-sca/internal/report"
 )
 
@@ -40,12 +43,15 @@ func Load(paths ...string) ([]Statement, error) {
 	var out []Statement
 	for _, p := range paths {
 		data, err := os.ReadFile(p) // #nosec G304 -- a file the user named.
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("%w: --vex %s: file not found", errs.ErrInput, p)
+		}
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: --vex: %w", errs.ErrInput, err)
 		}
 		st, err := Parse(data, p)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", p, err)
+			return nil, fmt.Errorf("%w: --vex %s: %w", errs.ErrInput, p, err)
 		}
 		out = append(out, st...)
 	}
@@ -61,7 +67,7 @@ func Parse(data []byte, name string) ([]Statement, error) {
 		Statements []json.RawMessage `json:"statements"`
 	}
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("not valid JSON: %w", err)
 	}
 	if !strings.HasPrefix(doc.Context, "https://openvex.dev/ns") {
 		return nil, fmt.Errorf("not an OpenVEX document (@context %q)", doc.Context)

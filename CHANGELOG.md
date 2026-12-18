@@ -30,6 +30,17 @@ All notable changes are recorded here. The format follows
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
   validates a golden SARIF file for an empty scan.
+- A missing or malformed `--vex` file exited 2 (usage error); it now exits 4
+  (input rejected) like a missing archive, and a file that is not JSON says
+  so instead of printing a raw parser error.
+- Errors for a missing function or layer archive say which one is missing.
+- With `--db-dir`, the "no database" and "too old" errors suggested
+  `db update` without `--db-dir`, so following the hint filled the default
+  directory and the scan failed again. They now name the directory searched
+  and repeat the flag.
+- `lambda-sca db -h`, `db --help` and `db help` printed "unknown subcommand";
+  they now print the `db` usage. Unknown `--fail-on` and `--output` values list
+  the accepted ones.
 - Blind-spot detection read Python metadata without a `RECORD` file as no
   metadata, and missed packages shipped as bytecode only. Both occur in
   published layers.
