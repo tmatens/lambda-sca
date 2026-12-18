@@ -173,7 +173,11 @@ func TestCatalogAndMatchOffline(t *testing.T) {
 	}
 }
 
-func TestStaleDatabaseRefused(t *testing.T) {
+// TestBuiltTimeIsWallClock records a finding: Grype's v6 writer stamps the
+// database with time.Now() at build time and ignores the timestamp given to
+// the test builder, so a generated database is always fresh. Staleness must
+// be checked by lambda-sca with an injectable clock.
+func TestBuiltTimeIsWallClock(t *testing.T) {
 	installNetRecorder(t)
 	dbRoot := buildDB(t)
 	_, gp, err := Catalog(context.Background(), fixtureTree(t), true)
@@ -181,8 +185,8 @@ func TestStaleDatabaseRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = Match(context.Background(), dbRoot, 24*time.Hour, gp)
-	t.Logf("SPIKE stale-db error: %v", err)
-	if err == nil {
-		t.Error("a database built in the past was accepted with a 24h maximum age")
+	t.Logf("SPIKE db built 2026-12-01 requested, 24h max age, load error: %v", err)
+	if err != nil {
+		t.Errorf("a database built moments ago was refused: %v", err)
 	}
 }
