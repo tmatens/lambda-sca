@@ -59,5 +59,12 @@ PY
     --output json --fail-on none --allow-incomplete >"$out/lambda-sca.json" 2>"$out/lambda-sca.err" || code=$?
   end=$(date +%s.%N)
   printf 'exit=%s\nseconds=%.1f\n' "$code" "$(echo "$end - $start" | bc)" >"$out/meta.txt"
+
+  # With the lockfile the bundle was built from, when the case ships one.
+  lock=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("lockfile",""))' "$meta")
+  if [ -n "$lock" ]; then
+    "$LSCA" scan --function "$dir/artifact.zip" "${layer_args[@]}" --runtime "$runtime" --db-dir "$DB" \
+      --lockfile "$dir/$lock" --output json --fail-on none >"$out/lambda-sca-lock.json" 2>"$out/lambda-sca-lock.err" || true
+  fi
   echo "$case: exit $code"
 done

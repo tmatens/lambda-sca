@@ -22,6 +22,8 @@ All notable changes are recorded here. The format follows
 - `lambda-sca scan` with table, JSON and SARIF output, OpenVEX suppressions,
   and documented exit codes (ADR-0013 to ADR-0016).
 - `lambda-sca db status`, `db update` and `db import`.
+- `--lockfile`: match the packages a bundle was built from, and treat the
+  function's bundled-JavaScript blind spots as covered.
 
 ### Fixed
 

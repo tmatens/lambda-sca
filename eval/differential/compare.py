@@ -60,6 +60,8 @@ def check_layered(case, meta, report):
     if bad:
         FAILURES.append(case)
 
+lock_totals = {}
+
 def main():
     results, corpus = sys.argv[1], sys.argv[2]
     rows, totals = [], {}
@@ -88,6 +90,12 @@ def main():
                      info.get("exit"), info.get("seconds"), f"{spots} blind spot(s), complete={report.get('complete')}"))
         t = totals.setdefault(meta["kind"], [0, 0, 0, 0, 0])
         t[0] += len(oracle); t[1] += l_hit; t[2] += g_hit; t[3] += len(extra); t[4] += 1
+        locked, lrep = lsca_findings(os.path.join(d, "lambda-sca-lock.json"))
+        if locked is not None:
+            lt = lock_totals.setdefault(meta["kind"], [0, 0, 0, 0, 0])
+            hit = sum(covered(o, locked) for o in oracle)
+            lex = [f for f in locked if not covered(f, oracle)]
+            lt[0] += len(oracle); lt[1] += hit; lt[2] += len(lex); lt[3] += 1; lt[4] += 1 if lrep.get("complete") else 0
         if extra:
             print(f"EXTRA {case}: " + "; ".join(f"{sorted(e[0])[0]} {e[1]}@{e[2]} ({e[3]}, {e[4]})" for e in extra[:8]))
 
@@ -99,6 +107,11 @@ def main():
     for k, (o, l, g, e, n) in sorted(totals.items()):
         pct = lambda a: f"{a} ({100*a/o:.0f}%)" if o else str(a)
         print(f"| {k} | {n} | {o} | {pct(l)} | {pct(g)} | {e} |")
+    if lock_totals:
+        print("\nWith --lockfile (the lockfile the bundle was built from):\n")
+        print("| kind | artifacts | oracle findings | lambda-sca found | extra (in lockfile, not in bundle) | complete |\n|---|---|---|---|---|---|")
+        for k, (o, l, e, n, c) in sorted(lock_totals.items()):
+            print(f"| {k} | {n} | {o} | {l} ({100*l/o:.0f}%) | {e} | {c} of {n} |")
 
 if __name__ == "__main__":
     main()

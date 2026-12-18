@@ -41,6 +41,17 @@ finish() {
   echo "built $1 ($3)"
 }
 
+# with_lock <case> <lockfile>: ship the lockfile the case was built from, so
+# the evaluation can measure --lockfile.
+with_lock() {
+  cp "$2" "$OUT/$1/$(basename "$2")"
+  python3 -I - "$OUT/$1/meta.json" "$(basename "$2")" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1])); m["lockfile"] = sys.argv[2]
+json.dump(m, open(sys.argv[1], "w"), indent=2)
+PY
+}
+
 npm_truth() { # list installed prod packages of an app dir as truth JSON
   (cd "$1" && npm ls --all --omit=dev --json 2>/dev/null) | python3 -I -c '
 import json, sys
@@ -136,6 +147,7 @@ print("];")' >"$stage/regions.js"
     "$TOOLS/esbuild" "$app/src/handler.js" --bundle --platform=node $flags \
       --outfile="$stage/index.js" --log-level=warning
     finish "bundled-$name" "$stage" bundled-js "$WORK/bundle-truth.json" "esbuild $flags"
+    with_lock "bundled-$name" "$app/package-lock.json"
   done
 
   # --- bundled: webpack production and development.
@@ -143,6 +155,7 @@ print("];")' >"$stage/regions.js"
     stage=$WORK/webpack-$mode; rm -rf "$stage"; mkdir -p "$stage"
     (cd "$HERE/tools" && APP=$app OUTDIR=$stage MODE=$mode "$TOOLS/webpack" --config webpack.config.cjs >/dev/null)
     finish "bundled-webpack-$mode" "$stage" bundled-js "$WORK/bundle-truth.json" "webpack mode=$mode"
+    with_lock "bundled-webpack-$mode" "$app/package-lock.json"
   done
 
   # --- bundled: rollup, plain and minified.
@@ -151,6 +164,7 @@ print("];")' >"$stage/regions.js"
     stage=$WORK/$name; rm -rf "$stage"; mkdir -p "$stage"
     (cd "$HERE/tools" && APP=$app OUTDIR=$stage MINIFY=$min "$TOOLS/rollup" -c rollup.config.mjs --silent)
     finish "bundled-$name" "$stage" bundled-js "$WORK/bundle-truth.json" "rollup${min:+ + terser}"
+    with_lock "bundled-$name" "$app/package-lock.json"
   done
 
   # --- bundled: pnpm layout, so bundle paths carry versions.
@@ -167,6 +181,7 @@ print("];")' >"$stage/regions.js"
     "$TOOLS/esbuild" "$papp/src/handler.js" --bundle --platform=node --format=cjs $min \
       --outfile="$stage/index.js" --log-level=warning
     finish "bundled-$name" "$stage" bundled-js "$WORK/pnpm-truth.json" "pnpm layout, esbuild $min"
+    with_lock "bundled-$name" "$papp/pnpm-lock.yaml"
   done
 
   # --- bundled: ESM-only dependencies (no CommonJS wrapper survives).
@@ -182,12 +197,14 @@ print("];")' >"$stage/regions.js"
     "$TOOLS/esbuild" "$eapp/src/handler.mjs" --bundle --platform=node $flags \
       --outfile="$stage/index.mjs" --log-level=warning
     finish "bundled-$name" "$stage" bundled-js "$WORK/esm-truth.json" "ESM-only deps, esbuild $flags"
+    with_lock "bundled-$name" "$eapp/package-lock.json"
   done
   for min in "" 1; do
     local name=rollup-esmonly${min:+-min}
     stage=$WORK/$name; rm -rf "$stage"; mkdir -p "$stage"
     (cd "$HERE/tools" && APP=$eapp ENTRY=src/handler.mjs FORMAT=es OUTDIR=$stage MINIFY=$min "$TOOLS/rollup" -c rollup.config.mjs --silent)
     finish "bundled-$name" "$stage" bundled-js "$WORK/esm-truth.json" "ESM-only deps, rollup${min:+ + terser}"
+    with_lock "bundled-$name" "$eapp/package-lock.json"
   done
 
   # --- bundled: partial bundle, some packages left external in node_modules.
@@ -196,6 +213,7 @@ print("];")' >"$stage/regions.js"
     --external:axios --outfile="$stage/index.js" --log-level=warning
   cp -r "$app/node_modules/axios" "$stage/node_modules/"
   finish bundled-esbuild-partial "$stage" bundled-js "$WORK/bundle-truth.json" "esbuild, axios external"
+  with_lock bundled-esbuild-partial "$app/package-lock.json"
 }
 
 # Held-out set: built and measured without looking at the output first, to
@@ -215,6 +233,7 @@ build_holdout() {
     "$TOOLS/ncc" build "$app/src/handler.js" -o "$WORK/ncc-out" -q $min
     mkdir -p "$stage"; cp -r "$WORK/ncc-out/." "$stage/"
     finish "$name" "$stage" bundled-js "$WORK/holdout-truth.json" "ncc build $min"
+    with_lock "$name" "$app/package-lock.json"
   done
   for s in "holdout-tsup-cjs:--format cjs" "holdout-tsup-esm-min:--format esm --minify"; do
     local name=${s%%:*} flags=${s#*:}
@@ -223,6 +242,7 @@ build_holdout() {
     (cd "$app" && ENTRY=src/handler.js OUTDIR=$WORK/tsup-out "$TOOLS/tsup" --config "$HERE/tools/tsup.config.mjs" $flags)
     mkdir -p "$stage"; cp -r "$WORK/tsup-out/." "$stage/"
     finish "$name" "$stage" bundled-js "$WORK/holdout-truth.json" "tsup $flags"
+    with_lock "$name" "$app/package-lock.json"
   done
 
   stage=$WORK/holdout-clean-function; rm -rf "$stage"; mkdir -p "$stage"
