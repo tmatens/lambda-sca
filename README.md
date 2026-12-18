@@ -40,6 +40,148 @@ Offline, import a database copied from a connected machine:
 lambda-sca db import vulnerability-db.tar.zst
 ```
 
+## Example output
+
+### A Python function with vulnerable dependencies
+
+A function package with `requests` 2.31.0, `urllib3` 1.26.18 and `Jinja2`
+3.1.2, installed normally (from the evaluation corpus, scanned against the real
+vulnerability database):
+
+```console
+$ lambda-sca scan --function function.zip --runtime python3.12 --fail-on none
+lambda-sca dev  runtime python3.12  database built 2026-12-18
+
+SEVERITY  ID                   PACKAGE   VERSION  FIXED IN  ORIGIN    LOADED  EVIDENCE
+High      GHSA-2xpw-w6gg-jr37  urllib3   1.26.18  2.6.0     function  loaded  installed
+High      GHSA-38jv-5279-wg99  urllib3   1.26.18  2.6.3     function  loaded  installed
+High      GHSA-8988-9cw3-xx77  urllib3   1.26.18  2.8.0     function  loaded  installed
+High      GHSA-gm62-xv2j-4w53  urllib3   1.26.18  2.6.0     function  loaded  installed
+High      GHSA-qccp-gfcp-xxvc  urllib3   1.26.18  2.7.0     function  loaded  installed
+High      GHSA-vxq7-64xx-v4gw  urllib3   1.26.18  2.8.0     function  loaded  installed
+Medium    GHSA-34jh-p97f-mpxf  urllib3   1.26.18  1.26.19   function  loaded  installed
+Medium    GHSA-9hjg-9r4m-mvj7  requests  2.31.0   2.32.4    function  loaded  installed
+Medium    GHSA-9wx4-h78v-vm56  requests  2.31.0   2.32.0    function  loaded  installed
+Medium    GHSA-cpwx-vrp4-4pq7  jinja2    3.1.2    3.1.6     function  loaded  installed
+...
+
+Scan complete.
+```
+
+Without `--fail-on none` this run exits 1, because loaded High findings are
+present.
+
+### A bundled Node.js function
+
+The same kind of dependencies, bundled and minified with esbuild, as CDK and
+SAM do by default. A scanner sees no packages here, and `lambda-sca` says so
+instead of reporting a clean result:
+
+```console
+$ lambda-sca scan --function function.zip --runtime nodejs22.x --allow-incomplete
+lambda-sca dev  runtime nodejs22.x  database built 2026-12-18
+
+No known vulnerabilities in cataloged packages.
+
+Blind spots: content the scan could not see into
+KIND        CONFIDENCE  ORIGIN    PATH      RECOVERED
+bundled-js  high        function  index.js  4 package(s)
+
+Scan INCOMPLETE: blind spots hide content from the scan. See the JSON output for remediation hints.
+```
+
+Without `--allow-incomplete` this run exits 3. The JSON output lists the four
+package names recovered from the bundle and how to make it scannable.
+
+### Layers, shadowing and inferred findings (JSON)
+
+`--output json` lists every package copy with its origin and whether the
+runtime loads it, and every finding with its evidence. This excerpt is from the
+end-to-end test, whose packages are fixtures (`lsca-fixture-*`): a fixed copy
+in a layer is shadowed by a vulnerable copy in the function, and a package
+recovered from a minified bundle is matched and labelled `inferred`. Some fields
+are omitted.
+
+```json
+{
+  "complete": false,
+  "packages": [
+    {
+      "index": 1,
+      "origin": { "kind": "layer", "name": "deps-layer" },
+      "name": "lsca-fixture-py",
+      "version": "1.2.0",
+      "purl": "pkg:pypi/lsca-fixture-py@1.2.0",
+      "locations": ["python/lsca_fixture_py-1.2.0.dist-info/METADATA"],
+      "evidence": "installed",
+      "resolution": {
+        "status": "shadowed",
+        "shadowedBy": { "package": 0, "origin": "function", "version": "1.0.0" },
+        "cite": "python-package"
+      }
+    },
+    {
+      "index": 2,
+      "origin": { "kind": "function", "name": "function.zip" },
+      "name": "lsca-fixture-npm",
+      "version": "1.1.0",
+      "locations": ["lib/handler.js"],
+      "evidence": "inferred",
+      "method": "inlined-package-json",
+      "resolution": {
+        "status": "ambiguous",
+        "reason": "recovered from the bundled-js blind spot at lib/handler.js; load order inside it is not modelled"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "GHSA-fxtr-npm1-0001",
+      "severity": "High",
+      "fixVersions": ["1.2.0"],
+      "package": 2,
+      "packageName": "lsca-fixture-npm",
+      "version": "1.1.0",
+      "origin": { "kind": "function", "name": "function.zip" },
+      "resolution": "ambiguous",
+      "evidence": "inferred"
+    }
+  ],
+  "blindSpots": [
+    {
+      "origin": { "kind": "function", "name": "function.zip" },
+      "kind": "bundled-js",
+      "path": "lib/handler.js",
+      "confidence": "high",
+      "signals": ["minified"],
+      "recovered": [
+        { "name": "lsca-fixture-npm", "version": "1.1.0", "ecosystem": "npm", "method": "inlined-package-json" }
+      ],
+      "remediation": "Bundled code hides which packages it contains. Ship the source map, scan the lockfile the bundle was built from, or mark the packages external so they are deployed in node_modules."
+    }
+  ]
+}
+```
+
+### SARIF
+
+`--output sarif` produces one result per finding and per blind spot, located
+inside the archive (same fixture scan):
+
+```json
+{
+  "ruleId": "GHSA-fxtr-pyp1-0001",
+  "level": "error",
+  "message": {
+    "text": "lsca-fixture-py 1.0.0 in function is affected by GHSA-fxtr-pyp1-0001 (loaded, installed). Fixed in 1.2.0."
+  },
+  "locations": [
+    { "physicalLocation": { "artifactLocation": { "uri": "function.zip/lsca_fixture_py-1.0.0.dist-info/METADATA" } } }
+  ],
+  "properties": { "evidence": "installed", "origin": "function", "resolution": "loaded" }
+}
+```
+
 ## Output
 
 `--output table` (the default) for people, `--output json` for tools (a
