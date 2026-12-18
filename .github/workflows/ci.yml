@@ -67,8 +67,12 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/sarif-schema.json" \
             "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/${SARIF_SCHEMA_COMMIT}/sarif-2.1/schema/sarif-schema-2.1.0.json"
           pip install --quiet "jsonschema==${JSONSCHEMA_VERSION}"
-          python3 -I -c 'import json, sys, jsonschema; jsonschema.validate(json.load(open(sys.argv[2])), json.load(open(sys.argv[1]))); print("valid")' \
-            "$RUNNER_TEMP/sarif-schema.json" internal/report/testdata/report.golden.sarif
+          # Every golden SARIF file, including the one for a scan with no
+          # results, which is the most common CI outcome.
+          for f in internal/report/testdata/*.sarif; do
+            python3 -I -c 'import json, sys, jsonschema; jsonschema.validate(json.load(open(sys.argv[2])), json.load(open(sys.argv[1]))); print(sys.argv[2], "valid")' \
+              "$RUNNER_TEMP/sarif-schema.json" "$f"
+          done
 
   # Seed corpora already run as ordinary tests in the test job. This job
   # explores beyond them for a short, fixed time on every pull request.

@@ -87,6 +87,11 @@ func TestScanGolden(t *testing.T) {
 		t.Error("a scan with blind spots reported complete")
 	}
 	r.Database.Built = time.Time{} // Grype stamps the wall clock
+	// Engine versions come from the test binary's build information, which
+	// some Go releases leave empty for test binaries.
+	for i := range r.Engines {
+		r.Engines[i].Version = "test"
+	}
 	var got bytes.Buffer
 	if err := report.WriteJSON(&got, r); err != nil {
 		t.Fatal(err)

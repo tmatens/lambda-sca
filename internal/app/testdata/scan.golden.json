@@ -7,11 +7,11 @@
   "engines": [
     {
       "name": "syft",
-      "version": "unknown"
+      "version": "test"
     },
     {
       "name": "grype",
-      "version": "unknown"
+      "version": "test"
     }
   ],
   "database": {

@@ -57,23 +57,63 @@ func golden(t *testing.T, name string, got []byte) {
 	}
 }
 
+// empty is a complete scan that found nothing: the most common CI result.
+func empty() *Report {
+	return &Report{
+		SchemaVersion: SchemaVersion,
+		Tool:          Component{Name: "lambda-sca", Version: "test"},
+		Database:      Database{Schema: "v6.1.4", Built: time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)},
+		Runtime:       scan.RuntimeInfo{ID: "python3.12", Family: "python", Modelled: true},
+		Complete:      true,
+		Findings:      []Finding{},
+		BlindSpots:    []BlindSpot{},
+	}
+}
+
 func TestPresenters(t *testing.T) {
-	r := sample()
 	for _, tc := range []struct {
-		name  string
-		write func(*bytes.Buffer, *Report) error
+		name   string
+		report func() *Report
+		write  func(*bytes.Buffer, *Report) error
 	}{
-		{"report.golden.json", func(b *bytes.Buffer, r *Report) error { return WriteJSON(b, r) }},
-		{"report.golden.txt", func(b *bytes.Buffer, r *Report) error { return WriteTable(b, r) }},
-		{"report.golden.sarif", func(b *bytes.Buffer, r *Report) error { return WriteSARIF(b, r) }},
+		{"report.golden.json", sample, func(b *bytes.Buffer, r *Report) error { return WriteJSON(b, r) }},
+		{"report.golden.txt", sample, func(b *bytes.Buffer, r *Report) error { return WriteTable(b, r) }},
+		{"report.golden.sarif", sample, func(b *bytes.Buffer, r *Report) error { return WriteSARIF(b, r) }},
+		{"report.empty.golden.sarif", empty, func(b *bytes.Buffer, r *Report) error { return WriteSARIF(b, r) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var b bytes.Buffer
-			if err := tc.write(&b, r); err != nil {
+			if err := tc.write(&b, tc.report()); err != nil {
 				t.Fatal(err)
 			}
 			golden(t, tc.name, b.Bytes())
 		})
+	}
+}
+
+// TestSARIFEmptyRun checks that a scan with no results still writes the
+// arrays SARIF 2.1.0 requires, rather than null.
+func TestSARIFEmptyRun(t *testing.T) {
+	var b bytes.Buffer
+	if err := WriteSARIF(&b, empty()); err != nil {
+		t.Fatal(err)
+	}
+	var log struct {
+		Runs []struct {
+			Tool struct {
+				Driver struct {
+					Rules json.RawMessage `json:"rules"`
+				} `json:"driver"`
+			} `json:"tool"`
+			Results json.RawMessage `json:"results"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal(b.Bytes(), &log); err != nil {
+		t.Fatal(err)
+	}
+	run := log.Runs[0]
+	if string(run.Tool.Driver.Rules) != "[]" || string(run.Results) != "[]" {
+		t.Errorf("rules = %s, results = %s; want [] and []", run.Tool.Driver.Rules, run.Results)
 	}
 }
 
