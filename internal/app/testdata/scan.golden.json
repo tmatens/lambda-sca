@@ -26,15 +26,15 @@
     "modelled": true
   },
   "limits": {
-    "MaxTotalBytes": 536870912,
-    "MaxInspectedBytes": 1073741824,
-    "MaxEntries": 200000,
-    "MaxEntryRatio": 200,
-    "MaxArchiveRatio": 100,
-    "RatioFloorBytes": 1048576,
-    "MaxDepth": 3,
-    "MaxPathBytes": 4096,
-    "MaxPathComponents": 128
+    "maxTotalBytes": 536870912,
+    "maxInspectedBytes": 1073741824,
+    "maxEntries": 200000,
+    "maxEntryRatio": 200,
+    "maxArchiveRatio": 100,
+    "ratioFloorBytes": 1048576,
+    "maxNesting": 3,
+    "maxPathBytes": 4096,
+    "maxPathComponents": 128
   },
   "complete": false,
   "origins": [
