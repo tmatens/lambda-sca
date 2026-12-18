@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -326,5 +327,29 @@ func TestBackendPassesEveryRequestField(t *testing.T) {
 	}
 	if r.Complete {
 		t.Error("--strict-blind-spots was not forwarded")
+	}
+}
+
+// TestScanReportsCaseCollisions checks that names differing only in case
+// reach the report, where a reviewer can see them.
+func TestScanReportsCaseCollisions(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	fn := write(t, in, "function.zip", fixturegen.ZIP(
+		fixturegen.File("lambda_function.py", "import mod\n"),
+		fixturegen.File("Mod.py", "x = 1\n"),
+		fixturegen.File("mod.py", "x = 2\n"),
+	))
+	r, err := Scan(context.Background(), Options{
+		Source: input.LocalSource{Function: fn, Runtime: "python3.12"},
+		Limits: archive.DefaultLimits(),
+		DB:     db.Config{Root: dbtest.Build(t)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]string{{"Mod.py", "mod.py"}}
+	if len(r.Origins) != 1 || !reflect.DeepEqual(r.Origins[0].CaseCollisions, want) {
+		t.Errorf("origins = %+v, want case collisions %v", r.Origins, want)
 	}
 }

@@ -23,7 +23,7 @@ check that misses a case still cannot write outside the destination.
 | Path traversal, absolute paths, drive letters, backslashes, `.` and empty components, control characters | Entry rejected (`ErrUnsafe`) | always |
 | Symlinks, hard links, devices, pipes | Not created; recorded in the manifest as skipped, which becomes a blind spot | always |
 | Duplicate names; a name used as both file and directory | Rejected (`ErrUnsafe`) | always |
-| Names differing only in case | Extracted; recorded as a collision | always |
+| Names differing only in case | Extracted; listed under the origin's `caseCollisions` in the JSON report | always |
 | Overlapping entries (non-recursive zip bombs) | Rejected (`ErrUnsafe`) when local header and data ranges overlap | always |
 | Encryption, compression other than store and deflate | Rejected (`ErrFormat`) | always |
 | Sizes that lie | Bytes are counted as written, never taken from headers; a mismatch is `ErrFormat` | always |

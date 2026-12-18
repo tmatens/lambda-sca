@@ -54,6 +54,10 @@ type Origin struct {
 	scan.Origin
 	Files int   `json:"files"`
 	Bytes int64 `json:"bytes"`
+	// CaseCollisions are groups of paths in this archive that differ only
+	// in case. Lambda's file system keeps them apart, but they are a common
+	// way to hide one file behind another on a developer's machine.
+	CaseCollisions [][]string `json:"caseCollisions,omitempty"`
 }
 
 // Resolution says whether the runtime loads a package copy.

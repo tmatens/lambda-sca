@@ -146,7 +146,7 @@ func Scan(ctx context.Context, opt Options) (*report.Report, error) {
 
 	// Origins, blind spots, and packages recovered from blind spots.
 	for _, o := range inv.Origins {
-		r.Origins = append(r.Origins, report.Origin{Origin: o.Origin, Files: o.Files, Bytes: o.Bytes})
+		r.Origins = append(r.Origins, report.Origin{Origin: o.Origin, Files: o.Files, Bytes: o.Bytes, CaseCollisions: o.CaseCollisions})
 		for _, b := range o.BlindSpots {
 			bs := report.BlindSpot{Origin: o.Origin, Finding: b}
 			// A supplied lockfile describes the function's bundles.
