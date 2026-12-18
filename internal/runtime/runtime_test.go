@@ -65,7 +65,7 @@ func TestRoots(t *testing.T) {
 	for _, r := range py.Roots() {
 		paths = append(paths, string(r.Origin)+":"+r.Path)
 	}
-	if got, want := strings.Join(paths, " "), "function: layer:python layer:python/lib/python3.12/site-packages"; got != want {
+	if got, want := strings.Join(paths, " "), "function: layer:python layer:python/lib/python3.12/site-packages layer:extensions"; got != want {
 		t.Errorf("python roots = %q, want %q", got, want)
 	}
 	node, _ := Lookup("nodejs24.x")

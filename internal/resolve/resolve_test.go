@@ -102,6 +102,25 @@ func TestResolve(t *testing.T) {
 			want: "l0:urllib3@1.26.18=ambiguous!collision l1:urllib3@2.0.7=ambiguous!collision",
 		},
 		{
+			name:    "extension binaries are loaded, each in its own process",
+			runtime: "python3.12",
+			pkgs: []pkg{
+				{0, "go-module", "golang.org/x/net", "0.20.0", "bin/tool"},
+				{1, "go-module", "golang.org/x/net", "0.30.0", "extensions/collector"},
+				{2, "go-module", "golang.org/x/net", "0.25.0", "extensions/agent"},
+				{2, "go-module", "golang.org/x/text", "0.14.0", "otel/bin/helper"},
+			},
+			want: "f0:golang.org/x/net@0.20.0=loaded l0:golang.org/x/net@0.30.0=loaded l1:golang.org/x/net@0.25.0=loaded l1:golang.org/x/text@0.14.0=ambiguous",
+		},
+		{
+			name:    "a node package beside an extension is not under it",
+			runtime: "nodejs20.x",
+			pkgs: []pkg{
+				{1, "npm", "left-pad", "1.3.0", "extensions/node_modules/left-pad/package.json"},
+			},
+			want: "l0:left-pad@1.3.0=ambiguous",
+		},
+		{
 			name:    "python layer directories are not ordered",
 			runtime: "python3.12",
 			pkgs: []pkg{

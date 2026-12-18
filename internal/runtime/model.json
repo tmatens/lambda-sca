@@ -1,5 +1,12 @@
 {
   "citations": {
+    "lambda-extensions": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-extensions.html",
+      "copied": "2026-12-18",
+      "source": "docs/research/2026-12-18-lambda-extensions.md",
+      "says": "Lambda looks for extensions in the /opt/extensions/ directory, interprets each file as an executable bootstrap for launching the extension, and starts all extensions in parallel.",
+      "verbatim": true
+    },
     "adding-layers": {
       "url": "https://docs.aws.amazon.com/us_en/lambda/latest/dg/adding-layers.html",
       "copied": "2026-11-16",
@@ -97,6 +104,14 @@
           "kind": "python-path",
           "confidence": "documented",
           "cite": "packaging-layers"
+        },
+        {
+          "id": "layer-extensions",
+          "origin": "layer",
+          "path": "extensions",
+          "kind": "extension",
+          "confidence": "documented",
+          "cite": "lambda-extensions"
         }
       ],
       "rules": [
@@ -140,6 +155,14 @@
           "kind": "node-path",
           "confidence": "documented",
           "cite": "packaging-layers"
+        },
+        {
+          "id": "layer-extensions",
+          "origin": "layer",
+          "path": "extensions",
+          "kind": "extension",
+          "confidence": "documented",
+          "cite": "lambda-extensions"
         }
       ],
       "rules": [
@@ -182,6 +205,14 @@
           "kind": "java-lib",
           "confidence": "documented",
           "cite": "java-layers"
+        },
+        {
+          "id": "layer-extensions",
+          "origin": "layer",
+          "path": "extensions",
+          "kind": "extension",
+          "confidence": "documented",
+          "cite": "lambda-extensions"
         }
       ],
       "rules": [],

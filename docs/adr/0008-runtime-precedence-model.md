@@ -73,3 +73,14 @@ than calling it outside every search path (added 2026-12-18).
   documented `nodeNN` pattern; the published table stops at `node22`.
 - Adding a runtime family, or a rule, is a data change with a citation, plus a
   fixture that exercises it.
+
+## Amendment, 2026-12-18: external extensions
+
+Every modelled family has a layer root `extensions` of kind `extension`
+(citation `lambda-extensions`, docs/research/2026-12-18-lambda-extensions.md):
+Lambda starts each file in `/opt/extensions` as an external extension, in its
+own process. A package copy in such a file is `loaded` and is left out of
+precedence groups, since it neither shadows nor is shadowed by other copies.
+Before this, the 287 Go modules in the OpenTelemetry collector extension
+layer were all `ambiguous`, "outside every documented search path". A binary
+an extension script launches from elsewhere in `/opt` stays `ambiguous`.

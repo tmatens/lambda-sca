@@ -39,6 +39,12 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- Packages in a Lambda extension (a file in a layer's `extensions/`
+  directory, which Lambda starts in its own process) were `ambiguous`,
+  outside every documented search path. They are now `loaded`, citing the
+  extensions documentation, and do not shadow or get shadowed by the
+  function's packages.
+
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
   validates a golden SARIF file for an empty scan.

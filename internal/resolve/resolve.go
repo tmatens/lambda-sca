@@ -75,11 +75,23 @@ func Resolve(rt runtime.Runtime, inv *scan.Inventory) []Resolution {
 		return out
 	}
 
+	res := make([]Resolution, len(copies))
+	// An extension runs as its own process, so what is linked into it is
+	// loaded whatever the function or other layers hold, and shadows
+	// nothing.
+	extension := map[int]bool{}
+	for i, c := range copies {
+		if r, ok := rootByID(rt, c.Root); ok && r.Kind == extensionKind {
+			extension[i] = true
+			res[i] = Resolution{Copy: c, Status: Loaded, Reason: "runs as an external extension in its own process", Cite: r.Cite}
+		}
+	}
+
 	groups := map[string][]int{}
 	var keys []string
 	for i, c := range copies {
-		if c.Nested != "" {
-			continue // resolved with its parent below
+		if c.Nested != "" || extension[i] {
+			continue // resolved with its parent below, or above
 		}
 		k := identity(c.Package)
 		if _, ok := groups[k]; !ok {
@@ -89,7 +101,6 @@ func Resolve(rt runtime.Runtime, inv *scan.Inventory) []Resolution {
 	}
 	sort.Strings(keys)
 
-	res := make([]Resolution, len(copies))
 	for _, k := range keys {
 		resolveGroup(rt, copies, groups[k], res)
 	}
@@ -270,7 +281,7 @@ func place(rt runtime.Runtime, o scan.Origin, p catalog.Package) (root, nested s
 			if n > bestLen {
 				best, bestLen = r.ID, n
 			}
-			if rt.Family == runtime.NodeJS {
+			if rt.Family == runtime.NodeJS && r.Kind != extensionKind {
 				nested = nestedParent(r.Path, loc)
 			}
 		}
@@ -281,10 +292,26 @@ func place(rt runtime.Runtime, o scan.Origin, p catalog.Package) (root, nested s
 	return best, nested
 }
 
+// extensionKind is the root kind of /opt/extensions.
+const extensionKind = "extension"
+
+func rootByID(rt runtime.Runtime, id string) (runtime.Root, bool) {
+	for _, r := range rt.Roots() {
+		if r.ID == id {
+			return r, true
+		}
+	}
+	return runtime.Root{}, false
+}
+
 // under reports whether loc sits directly in root r and how specific the
 // match is, so the longest root wins.
 func under(fam runtime.Family, r runtime.Root, loc string) (bool, int) {
 	dir := path.Dir(loc)
+	if r.Kind == extensionKind {
+		// Each file in /opt/extensions is an executable Lambda starts.
+		return dir == r.Path, len(r.Path)
+	}
 	switch fam {
 	case runtime.Python:
 		// METADATA in <root>/<name>-<version>.dist-info/ (or .egg-info).
