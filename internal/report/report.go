@@ -118,6 +118,9 @@ type VEXStatus struct {
 type BlindSpot struct {
 	Origin scan.Origin `json:"origin"`
 	blindspot.Finding
+	// CoveredBy names what the user supplied to describe the content, such
+	// as a lockfile; a covered blind spot does not make the scan incomplete.
+	CoveredBy string `json:"coveredBy,omitempty"`
 }
 
 // WriteJSON writes r as indented JSON.

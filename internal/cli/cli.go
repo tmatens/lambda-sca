@@ -44,6 +44,8 @@ type ScanRequest struct {
 	DBDir                string
 	MaxDBAge             time.Duration
 	PossibleIsIncomplete bool
+	// Lockfiles describe bundled code in the function.
+	Lockfiles []string
 }
 
 // DBStatus describes the installed database.
@@ -120,13 +122,14 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	fs := flag.NewFlagSet("scan", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var (
-		req      ScanRequest
-		layers   multiFlag
-		output   = fs.String("output", "table", "output format: table, json or sarif")
-		vexFiles multiFlag
-		failOn   = fs.String("fail-on", "high", "exit 1 if a loaded or ambiguous finding has at least this severity: negligible, low, medium, high, critical, or none")
-		allowInc = fs.Bool("allow-incomplete", false, "do not fail when blind spots make the scan incomplete")
-		limits   = archive.DefaultLimits()
+		req       ScanRequest
+		layers    multiFlag
+		output    = fs.String("output", "table", "output format: table, json or sarif")
+		vexFiles  multiFlag
+		lockfiles multiFlag
+		failOn    = fs.String("fail-on", "high", "exit 1 if a loaded or ambiguous finding has at least this severity: negligible, low, medium, high, critical, or none")
+		allowInc  = fs.Bool("allow-incomplete", false, "do not fail when blind spots make the scan incomplete")
+		limits    = archive.DefaultLimits()
 	)
 	fs.StringVar(&req.Function, "function", "", "function deployment package (.zip or .jar)")
 	fs.Var(&layers, "layer", "layer archive, repeatable, in attach order; NAME=PATH sets a display name")
@@ -134,6 +137,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	fs.StringVar(&req.DBDir, "db-dir", "", "vulnerability database directory (default: the user cache directory)")
 	fs.DurationVar(&req.MaxDBAge, "max-db-age", 0, "refuse a database older than this (default 120h; negative disables)")
 	fs.Var(&vexFiles, "vex", "OpenVEX document to apply, repeatable")
+	fs.Var(&lockfiles, "lockfile", "lockfile the function's bundled JavaScript was built from (package-lock.json, yarn.lock, pnpm-lock.yaml, ...), repeatable")
 	fs.BoolVar(&req.PossibleIsIncomplete, "strict-blind-spots", false, "treat 'possible' blind spots as making the scan incomplete")
 	fs.Int64Var(&limits.MaxTotalBytes, "max-total-bytes", limits.MaxTotalBytes, "limit on bytes extracted across function and layers")
 	fs.IntVar(&limits.MaxEntries, "max-entries", limits.MaxEntries, "limit on archive entries")
@@ -169,6 +173,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	}
 	req.Layers = layers
 	req.Limits = limits
+	req.Lockfiles = lockfiles
 
 	r, err := be.Scan(ctx, req)
 	if err != nil {

@@ -116,3 +116,50 @@ func TestScanRefusesWithoutDatabase(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// TestScanWithLockfile: a supplied lockfile is matched as declared and
+// covers the function's bundle, so the scan is complete.
+func TestScanWithLockfile(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	var bundle strings.Builder
+	for bundle.Len() < 30<<10 {
+		bundle.WriteString("var a=function(e){return e};")
+	}
+	fn := write(t, in, "function.zip", fixturegen.ZIP(fixturegen.File("index.js", bundle.String())))
+	lock := write(t, in, "package-lock.json", []byte(`{
+  "name": "app", "version": "1.0.0", "lockfileVersion": 3, "requires": true,
+  "packages": {
+    "": {"name": "app", "version": "1.0.0", "dependencies": {"lsca-fixture-npm": "1.1.0"}},
+    "node_modules/lsca-fixture-npm": {"version": "1.1.0"}
+  }
+}`))
+	r, err := Scan(context.Background(), Options{
+		Source:    input.LocalSource{Function: fn, Runtime: "nodejs22.x"},
+		Limits:    archive.DefaultLimits(),
+		DB:        db.Config{Root: dbtest.Build(t)},
+		Lockfiles: []string{lock},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.Complete {
+		t.Errorf("bundle covered by a lockfile, but scan incomplete: %+v", r.BlindSpots)
+	}
+	if len(r.BlindSpots) != 1 || r.BlindSpots[0].CoveredBy != "lockfile:package-lock.json" {
+		t.Errorf("blind spots = %+v", r.BlindSpots)
+	}
+	if len(r.Findings) != 1 || r.Findings[0].ID != "GHSA-fxtr-npm1-0001" || r.Findings[0].Evidence != "declared" || r.Findings[0].Resolution != "ambiguous" {
+		t.Errorf("findings = %+v", r.Findings)
+	}
+
+	_, err = Scan(context.Background(), Options{
+		Source:    input.LocalSource{Function: fn, Runtime: "nodejs22.x"},
+		Limits:    archive.DefaultLimits(),
+		DB:        db.Config{Root: dbtest.Build(t)},
+		Lockfiles: []string{write(t, in, "deps.json", []byte("{}"))},
+	})
+	if err == nil || !strings.Contains(err.Error(), "must be named") {
+		t.Errorf("badly named lockfile: err = %v", err)
+	}
+}

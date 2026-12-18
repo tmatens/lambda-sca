@@ -48,9 +48,13 @@ func WriteTable(w io.Writer, r *Report) error {
 	if len(r.BlindSpots) > 0 {
 		fmt.Fprintf(w, "\nBlind spots: content the scan could not see into\n")
 		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		fmt.Fprintln(tw, "KIND\tCONFIDENCE\tORIGIN\tPATH\tRECOVERED")
+		fmt.Fprintln(tw, "KIND\tCONFIDENCE\tORIGIN\tPATH\tRECOVERED\tCOVERED BY")
 		for _, b := range r.BlindSpots {
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%d package(s)\n", b.Kind, b.Confidence, b.Origin.String(), b.Path, len(b.Recovered))
+			covered := b.CoveredBy
+			if covered == "" {
+				covered = "-"
+			}
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%d package(s)\t%s\n", b.Kind, b.Confidence, b.Origin.String(), b.Path, len(b.Recovered), covered)
 		}
 		if err := tw.Flush(); err != nil {
 			return err

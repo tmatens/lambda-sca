@@ -73,6 +73,10 @@ jobs:
               --runtime "$(case $c in *python*) echo python3.12;; *) echo nodejs22.x;; esac)" \
               --db-dir "$RUNNER_TEMP/db" --fail-on none --allow-incomplete | head -40
           done
+          c=bundled-esbuild-cjs-min
+          echo "== $c with --lockfile (table)"
+          "$RUNNER_TEMP/lambda-sca" scan --function "$RUNNER_TEMP/corpus/$c/artifact.zip" --runtime nodejs22.x \
+            --lockfile "$RUNNER_TEMP/corpus/$c/package-lock.json" --db-dir "$RUNNER_TEMP/db" --fail-on none | head -40
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

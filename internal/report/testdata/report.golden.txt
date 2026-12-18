@@ -5,7 +5,7 @@ Medium    GHSA-9wx4-h78v-vm56  requests  2.31.0   2.32.0    function        load
 Medium    GHSA-9wx4-h78v-vm56  requests  2.30.0   -         layer 1 (deps)  shadowed (vex: not_affected)  installed
 
 Blind spots: content the scan could not see into
-KIND        CONFIDENCE  ORIGIN    PATH            RECOVERED
-bundled-js  high        function  lib/handler.js  0 package(s)
+KIND        CONFIDENCE  ORIGIN    PATH            RECOVERED     COVERED BY
+bundled-js  high        function  lib/handler.js  0 package(s)  -
 
 Scan INCOMPLETE: blind spots hide content from the scan. See the JSON output for remediation hints.

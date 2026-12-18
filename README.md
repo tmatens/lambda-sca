@@ -202,6 +202,23 @@ versioned schema, ADR-0013), `--output sarif` for code-scanning platforms
 
 Shadowed copies are reported but never fail a scan.
 
+## Bundled functions
+
+When a function is bundled (esbuild, webpack, CDK and SAM defaults), the
+packages inside it cannot be read off the artifact. Supply the lockfile the
+bundle was built from, and `lambda-sca` matches its packages and marks the
+bundle as covered:
+
+```sh
+lambda-sca scan --function function.zip --runtime nodejs22.x --lockfile package-lock.json
+```
+
+`package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
+`bun.lock` and `deno.lock` are read; development dependencies are left out.
+Lockfile packages are reported as `declared` and `ambiguous`: a bundler may
+have dropped some of them, so they are not claimed to be loaded, but they do
+count towards `--fail-on`.
+
 ## Suppressing findings
 
 Record reviewed findings in an OpenVEX document and pass it with `--vex`.

@@ -35,6 +35,10 @@ type Options struct {
 	PossibleIsIncomplete bool
 	// ToolVersion is lambda-sca's own version, for the report.
 	ToolVersion string
+	// Lockfiles describe bundled code in the function. Their packages are
+	// matched as declared, and they cover the function's bundled-JavaScript
+	// blind spots.
+	Lockfiles []string
 }
 
 // Scan runs one scan.
@@ -108,17 +112,46 @@ func Scan(ctx context.Context, opt Options) (*report.Report, error) {
 		pkgs = append(pkgs, p)
 	}
 
+	// Lockfiles the user supplied for bundled code in the function.
+	locked, lockNames, err := catalogLockfiles(ctx, opt.Lockfiles, cat)
+	if err != nil {
+		return nil, err
+	}
+	declared := map[string]bool{}
+	fnOrigin := inv.Origins[0].Origin
+	for _, p := range locked {
+		declared[p.Type+"/"+p.Name+"@"+p.Version] = true
+		r.Packages = append(r.Packages, report.Package{
+			Index: len(r.Packages), Origin: fnOrigin, Name: p.Name, Version: p.Version, Type: p.Type, PURL: p.PURL,
+			Locations: p.Locations, Evidence: string(catalog.Declared), Method: "lockfile",
+			Resolution: report.Resolution{
+				Status: string(resolve.Ambiguous),
+				Reason: "declared in a supplied lockfile; the bundle may not include it",
+			},
+		})
+		pkgs = append(pkgs, p)
+	}
+	coveredBy := ""
+	if len(lockNames) > 0 {
+		coveredBy = "lockfile:" + strings.Join(lockNames, ",")
+	}
+
 	// Origins, blind spots, and packages recovered from blind spots.
 	for _, o := range inv.Origins {
 		r.Origins = append(r.Origins, report.Origin{Origin: o.Origin, Files: o.Files, Bytes: o.Bytes})
 		for _, b := range o.BlindSpots {
-			r.BlindSpots = append(r.BlindSpots, report.BlindSpot{Origin: o.Origin, Finding: b})
-			if b.Confidence == blindspot.High || opt.PossibleIsIncomplete {
+			bs := report.BlindSpot{Origin: o.Origin, Finding: b}
+			// A supplied lockfile describes the function's bundles.
+			if coveredBy != "" && b.Kind == blindspot.BundledJS && o.Origin.Kind == scan.FunctionOrigin {
+				bs.CoveredBy = coveredBy
+			}
+			r.BlindSpots = append(r.BlindSpots, bs)
+			if bs.CoveredBy == "" && (b.Confidence == blindspot.High || opt.PossibleIsIncomplete) {
 				r.Complete = false
 			}
 			for _, rec := range b.Recovered {
 				p, ok := match.Recovered(rec.Name, rec.Version, rec.Ecosystem)
-				if !ok {
+				if !ok || declared[p.Type+"/"+p.Name+"@"+p.Version] {
 					continue
 				}
 				p.Locations = []string{b.Path}
