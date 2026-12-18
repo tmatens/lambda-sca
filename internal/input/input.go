@@ -1,0 +1,107 @@
+// Package input describes what a scan reads: the function archive, its
+// layer archives in attach order, and the runtime identifier. Source is the
+// seam where a future AWS fetcher attaches (ADR-0003); MVP1 has only
+// LocalSource, which reads files the user names.
+package input
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+// MaxLayers is Lambda's limit on layers per function. More is accepted and
+// reported, since the tool may be pointed at an artifact set that would not
+// deploy.
+const MaxLayers = 5
+
+// Archive is one input ZIP.
+type Archive struct {
+	// Path is the archive on the local file system.
+	Path string
+	// Name is how the report refers to it: the file name by default, or a
+	// layer ARN or name the user supplied.
+	Name string
+}
+
+// ArtifactSet is everything one scan reads.
+type ArtifactSet struct {
+	Function Archive
+	// Layers are in attach order: the order Lambda merges them into /opt.
+	Layers  []Archive
+	Runtime string
+}
+
+// Source yields an ArtifactSet.
+type Source interface {
+	Artifacts(ctx context.Context) (ArtifactSet, error)
+}
+
+// LocalSource reads archives from the local file system.
+type LocalSource struct {
+	Function string
+	// Layers are paths in attach order. A path may carry a display name as
+	// "name=path".
+	Layers  []string
+	Runtime string
+}
+
+// Artifacts validates the local paths and returns the set.
+func (s LocalSource) Artifacts(_ context.Context) (ArtifactSet, error) {
+	if s.Function == "" {
+		return ArtifactSet{}, errors.New("no function archive given")
+	}
+	if s.Runtime == "" {
+		return ArtifactSet{}, errors.New("no runtime given")
+	}
+	fn, err := local(s.Function, "")
+	if err != nil {
+		return ArtifactSet{}, err
+	}
+	set := ArtifactSet{Function: fn, Runtime: s.Runtime}
+	for _, l := range s.Layers {
+		name, path := "", l
+		if n, p, ok := cutName(l); ok {
+			name, path = n, p
+		}
+		a, err := local(path, name)
+		if err != nil {
+			return ArtifactSet{}, err
+		}
+		set.Layers = append(set.Layers, a)
+	}
+	return set, nil
+}
+
+// cutName splits "name=path". A path that itself exists is never split, so
+// a file whose name contains "=" still works.
+func cutName(s string) (string, string, bool) {
+	if _, err := os.Stat(s); err == nil {
+		return "", "", false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] == '=' {
+			if i == 0 || i == len(s)-1 {
+				return "", "", false
+			}
+			return s[:i], s[i+1:], true
+		}
+	}
+	return "", "", false
+}
+
+func local(path, name string) (Archive, error) {
+	st, err := os.Stat(path)
+	if err != nil {
+		return Archive{}, fmt.Errorf("input %s: %w", path, err)
+	}
+	if !st.Mode().IsRegular() {
+		return Archive{}, fmt.Errorf("input %s: not a regular file", path)
+	}
+	if name == "" {
+		name = filepath.Base(path)
+	}
+	return Archive{Path: path, Name: name}, nil
+}

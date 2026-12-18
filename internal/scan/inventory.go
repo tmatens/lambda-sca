@@ -1,0 +1,93 @@
+package scan
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/tmatens/lambda-sca/internal/archive"
+	"github.com/tmatens/lambda-sca/internal/catalog"
+	"github.com/tmatens/lambda-sca/internal/input"
+	"github.com/tmatens/lambda-sca/internal/runtime"
+)
+
+// Inventory is what a scan found, per origin, before resolution.
+type Inventory struct {
+	Runtime RuntimeInfo     `json:"runtime"`
+	Engine  EngineInfo      `json:"engine"`
+	Limits  archive.Limits  `json:"limits"`
+	Origins []OriginContent `json:"origins"`
+	// Warnings are conditions worth reporting that do not stop the scan.
+	Warnings []string `json:"warnings,omitempty"`
+}
+
+// RuntimeInfo describes the runtime the scan modelled.
+type RuntimeInfo struct {
+	ID         string `json:"id"`
+	Family     string `json:"family"`
+	Deprecated bool   `json:"deprecated"`
+	Modelled   bool   `json:"modelled"`
+}
+
+// EngineInfo names the cataloging engine.
+type EngineInfo struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// OriginContent is one origin's inventory and what extraction left out.
+type OriginContent struct {
+	Origin   Origin            `json:"origin"`
+	Packages []catalog.Package `json:"packages"`
+	Files    int               `json:"files"`
+	Bytes    int64             `json:"bytes"`
+	Skipped  []archive.Skipped `json:"skipped,omitempty"`
+	Nested   []archive.Nested  `json:"nested,omitempty"`
+	// CaseCollisions are paths that differ only in case.
+	CaseCollisions [][]string `json:"caseCollisions,omitempty"`
+}
+
+// Inventorize extracts every origin of set and catalogs each one on its own.
+func Inventorize(ctx context.Context, set input.ArtifactSet, limits archive.Limits, c catalog.Cataloger) (*Inventory, error) {
+	rt, err := runtime.Lookup(set.Runtime)
+	if err != nil {
+		return nil, err
+	}
+	inv := &Inventory{
+		Runtime: RuntimeInfo{ID: rt.ID, Family: string(rt.Family), Deprecated: rt.Deprecated(), Modelled: rt.Modelled()},
+		Engine:  EngineInfo{Name: c.Name(), Version: c.Version()},
+		Limits:  limits,
+	}
+	if rt.Deprecated() {
+		inv.Warnings = append(inv.Warnings, fmt.Sprintf("runtime %s is deprecated (since %s)", rt.ID, rt.Deprecation))
+	}
+	if !rt.Modelled() {
+		inv.Warnings = append(inv.Warnings, fmt.Sprintf("layer resolution is not modelled for %s runtimes; every copy of a package is reported", rt.Family))
+	}
+	if n := len(set.Layers); n > input.MaxLayers {
+		inv.Warnings = append(inv.Warnings, fmt.Sprintf("%d layers given; Lambda allows at most %d", n, input.MaxLayers))
+	}
+
+	w, err := Extract(ctx, set, limits)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = w.Close() }()
+
+	for _, o := range w.Origins {
+		pkgs, err := c.Catalog(ctx, o.Dir)
+		if err != nil {
+			return nil, fmt.Errorf("%s: cataloging: %w", o.Origin, err)
+		}
+		catalog.Sort(pkgs)
+		inv.Origins = append(inv.Origins, OriginContent{
+			Origin:         o.Origin,
+			Packages:       pkgs,
+			Files:          len(o.Manifest.Files),
+			Bytes:          o.Manifest.WrittenBytes,
+			Skipped:        o.Manifest.Skipped,
+			Nested:         o.Manifest.Nested,
+			CaseCollisions: o.Manifest.CaseCollisions,
+		})
+	}
+	return inv, nil
+}
