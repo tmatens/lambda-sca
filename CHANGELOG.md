@@ -6,6 +6,11 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `docs/verifying-releases.md` pins the Go toolchain for a rebuild. With
+  any other Go version, a newer one included, the rebuilt binary differs.
+
 ## [0.1.0] - 2026-12-19
 
 First release.
