@@ -237,7 +237,23 @@ func offPathReason(rt runtime.Runtime, p catalog.Package) string {
 	if nativeTypes[p.Type] {
 		return "native code is found through LD_LIBRARY_PATH, which searches the runtime image's own libraries first; lambda-sca does not model the image, so it cannot tell whether this copy is loaded"
 	}
+	if isTarball(first(p.Locations)) {
+		return "inside a tar archive, which no runtime loads from; it is used only if the function unpacks it at run time"
+	}
 	return "outside every documented search path for " + rt.ID
+}
+
+// isTarball reports whether loc, or the outermost archive it is inside, is
+// a tar archive: an npm package tarball, a Python sdist or any other.
+func isTarball(loc string) bool {
+	outer, _, _ := strings.Cut(loc, "!/")
+	l := strings.ToLower(outer)
+	for _, ext := range []string{".tgz", ".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tbz2", ".txz"} {
+		if strings.HasSuffix(l, ext) {
+			return true
+		}
+	}
+	return false
 }
 
 // firstOverAll reports whether copy i is found before every other copy in
@@ -303,6 +319,11 @@ func place(rt runtime.Runtime, o scan.Origin, p catalog.Package) (root, nested s
 	// A package inside a nested archive is placed by the archive.
 	if outer, _, ok := strings.Cut(loc, "!/"); ok {
 		loc = outer
+	}
+	// No runtime imports from a tar archive: a package in one is on no
+	// search path, wherever the archive sits.
+	if isTarball(loc) {
+		return "", ""
 	}
 	var best string
 	bestLen := -1

@@ -116,6 +116,13 @@ All notable changes are recorded here. The format follows
   means the 120-hour default.
 - `db status` and `db update` ignored extra arguments; they are now usage
   errors.
+- A package inside a tar archive, such as an npm tarball cached under
+  `node_modules/.cache`, was placed on the search path by where the
+  archive sat. It made the installed copy of the same package `ambiguous`
+  instead of `loaded`. No runtime loads from a tar archive, so such a copy is
+  now off every search path: still `ambiguous` and gating, with a reason
+  that says so, and the installed copy is `loaded`.
+
 - JSON output wrote `null` for an empty `engines`, `origins`, `packages`,
   `findings` or `blindSpots` array; it now writes `[]`.
 - SARIF `artifactLocation.uri` values were not percent-encoded, so a path

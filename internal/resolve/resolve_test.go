@@ -162,6 +162,23 @@ func TestResolve(t *testing.T) {
 			want: "f0:requests@2.19.0=loaded l0:requests@2.31.0=shadowed>2.19.0!collision l1:requests@2.25.0=shadowed>2.19.0 l2:requests@2.28.0=shadowed>2.19.0!collision",
 		},
 		{
+			name:    "a package tarball under node_modules does not compete with the installed copy",
+			runtime: "nodejs22.x",
+			pkgs: []pkg{
+				{0, "npm", "minimist", "1.2.8", "node_modules/minimist/package.json"},
+				{0, "npm", "minimist", "1.2.0", "node_modules/.cache/minimist-1.2.0.tgz"},
+			},
+			want: "f0:minimist@1.2.8=loaded f0:minimist@1.2.0=ambiguous",
+		},
+		{
+			name:    "a package tarball alone is ambiguous, not loaded",
+			runtime: "nodejs22.x",
+			pkgs: []pkg{
+				{0, "npm", "minimist", "1.2.0", "node_modules/.cache/minimist-1.2.0.tgz"},
+			},
+			want: "f0:minimist@1.2.0=ambiguous",
+		},
+		{
 			name:    "python layer directories are not ordered",
 			runtime: "python3.12",
 			pkgs: []pkg{
