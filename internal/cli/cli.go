@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"runtime/debug"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -22,7 +23,45 @@ import (
 
 // Version is the tool version, set at build time with
 // -ldflags "-X github.com/tmatens/lambda-sca/internal/cli.Version=...".
+// Use ToolVersion to read it.
 var Version = "dev"
+
+// ToolVersion is Version when the build set it. Otherwise it is what the Go
+// toolchain recorded: the module version for 'go install ...@vX.Y.Z', or
+// "dev+" and the commit for a build from a checkout, with "-dirty" when the
+// checkout had uncommitted changes. A report then says which source
+// produced it.
+func ToolVersion() string {
+	if Version != "dev" {
+		return Version
+	}
+	bi, ok := debug.ReadBuildInfo()
+	if !ok {
+		return Version
+	}
+	return versionFrom(bi)
+}
+
+func versionFrom(bi *debug.BuildInfo) string {
+	if v := bi.Main.Version; v != "" && v != "(devel)" {
+		return v
+	}
+	var rev, dirty string
+	for _, s := range bi.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = s.Value
+		case "vcs.modified":
+			if s.Value == "true" {
+				dirty = "-dirty"
+			}
+		}
+	}
+	if rev == "" {
+		return "dev"
+	}
+	return "dev+" + rev[:min(12, len(rev))] + dirty
+}
 
 // Exit codes (ADR-0016). When several apply, the lowest non-zero one wins.
 const (
@@ -89,7 +128,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, be Backen
 	}
 	switch args[0] {
 	case "version", "--version":
-		fmt.Fprintf(stdout, "lambda-sca %s\n", Version)
+		fmt.Fprintf(stdout, "lambda-sca %s\n", ToolVersion())
 		return ExitOK
 	case "runtimes":
 		printRuntimes(stdout)
@@ -175,6 +214,10 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 		fmt.Fprintln(stderr, "lambda-sca scan: --function and --runtime are required")
 		return ExitUsage
 	}
+	if msg := checkLimits(limits); msg != "" {
+		fmt.Fprintf(stderr, "lambda-sca scan: %s\n", msg)
+		return ExitUsage
+	}
 	req.Layers = layers
 	req.Limits = limits
 	req.Lockfiles = lockfiles
@@ -182,7 +225,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 
 	r, err := be.Scan(ctx, req)
 	if err != nil {
-		fmt.Fprintf(stderr, "lambda-sca: %v\n", err)
+		fmt.Fprintf(stderr, "lambda-sca: %v%s\n", err, limitHint(err))
 		return errorCode(err)
 	}
 	vex.Apply(r, statements)
@@ -191,6 +234,40 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 		return ExitInternal
 	}
 	return scanCode(r, threshold, *allowInc)
+}
+
+// limitFlags maps the archive limits a flag can change to that flag. The
+// ratio and inspected-bytes limits have no flag: they stop decompression
+// bombs, which no real artifact needs to exceed.
+var limitFlags = map[string]string{
+	"total bytes":   "--max-total-bytes",
+	"entries":       "--max-entries",
+	"nesting depth": "--max-nesting",
+}
+
+// checkLimits rejects limit flags that no archive could pass.
+func checkLimits(l archive.Limits) string {
+	switch {
+	case l.MaxTotalBytes <= 0:
+		return fmt.Sprintf("--max-total-bytes must be positive, got %d", l.MaxTotalBytes)
+	case l.MaxEntries <= 0:
+		return fmt.Sprintf("--max-entries must be positive, got %d", l.MaxEntries)
+	case l.MaxDepth < 0:
+		return fmt.Sprintf("--max-nesting must be 0 or more, got %d", l.MaxDepth)
+	}
+	return ""
+}
+
+// limitHint names the flag that raises an exceeded limit.
+func limitHint(err error) string {
+	var le *archive.LimitError
+	if !errors.As(err, &le) {
+		return ""
+	}
+	if f, ok := limitFlags[le.Limit]; ok {
+		return fmt.Sprintf("; if the archive is trusted, %s raises the limit", f)
+	}
+	return ""
 }
 
 // scanCode decides the exit code of a finished scan. Shadowed copies do not

@@ -271,4 +271,14 @@ func TestInvalidLimits(t *testing.T) {
 	if _, err := NewBudget(Limits{}); err == nil {
 		t.Fatal("zero limits accepted")
 	}
+	l := DefaultLimits()
+	l.MaxDepth = -1
+	_, err := NewBudget(l)
+	if err == nil || err.Error() != "archive: invalid limits: MaxDepth is -1, must be at least 0" {
+		t.Errorf("err = %v", err)
+	}
+	l.MaxDepth = 0
+	if _, err := NewBudget(l); err != nil {
+		t.Errorf("MaxDepth 0 refused: %v", err)
+	}
 }
