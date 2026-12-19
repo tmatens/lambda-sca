@@ -6,6 +6,12 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- GitHub Actions named in workflow files that a package ships, such as a
+  gem's `.github/workflows`, are no longer reported as packages, with their
+  advisories. Lambda never runs them (ADR-0021).
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
