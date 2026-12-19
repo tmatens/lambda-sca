@@ -356,10 +356,14 @@ the finding stays in the report with the statement shown (ADR-0015).
 ## Runtimes
 
 `lambda-sca runtimes` lists every accepted runtime identifier. Layer
-resolution is modelled for Python, Node.js and Java; other runtimes are
+resolution is modelled for Python, Node.js, Java and Ruby; other runtimes are
 scanned but every copy of a package is reported. Most Java ordering between a
 function and its layers is not documented by AWS, so it is reported as
-ambiguous.
+ambiguous. For Ruby, a gem installed once in the function's
+`vendor/bundle/ruby/X.Y.0` or a layer's `ruby/gems/X.Y.0` is loaded. A gem
+with several copies is ambiguous, because RubyGems picks among them by
+version rather than by directory. A gem installed for a different Ruby
+version is also ambiguous.
 
 ## Untrusted input
 

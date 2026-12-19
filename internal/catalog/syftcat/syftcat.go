@@ -102,10 +102,25 @@ func (c *Cataloger) Catalog(ctx context.Context, dir string) ([]catalog.Package,
 		installed[cp.Type+"/"+cp.Name+"@"+cp.Version] = true
 		out = append(out, cp)
 	}
+	// RubyGems records an installed gem twice: specifications/<gem>.gemspec,
+	// and the gem's own gemspec inside gems/<gem>/. The second is the source
+	// declaration, often with a version computed in code that Syft reads as
+	// UNKNOWN.
+	gemRecords := map[string]bool{}
+	for _, cp := range out {
+		if cp.Type == string(pkg.GemPkg) && cp.Evidence == catalog.Installed {
+			for _, l := range cp.Locations {
+				gemRecords[l] = true
+			}
+		}
+	}
 	// A declared package that is also installed adds nothing.
 	kept := out[:0]
 	for _, cp := range out {
 		if cp.Evidence == catalog.Declared && installed[cp.Type+"/"+cp.Name+"@"+cp.Version] {
+			continue
+		}
+		if cp.Evidence == catalog.Declared && cp.Type == string(pkg.GemPkg) && insideInstalledGem(cp.Locations, gemRecords) {
 			continue
 		}
 		kept = append(kept, cp)
@@ -312,6 +327,23 @@ func installedGemspec(p pkg.Package) bool {
 	for _, l := range p.Locations.ToSlice() {
 		lp := "/" + locationPath(l)
 		if strings.HasSuffix(lp, ".gemspec") && (path.Base(path.Dir(lp)) == "specifications" || strings.HasSuffix(path.Dir(lp), "/specifications/default")) {
+			return true
+		}
+	}
+	return false
+}
+
+// insideInstalledGem reports whether a gemspec sits in <root>/gems/<gem>/
+// while RubyGems' record of installing it, <root>/specifications/<gem>.gemspec,
+// is among records.
+func insideInstalledGem(locs []string, records map[string]bool) bool {
+	for _, l := range locs {
+		dir := path.Dir(l)
+		if path.Base(path.Dir(dir)) != "gems" {
+			continue
+		}
+		root := path.Dir(path.Dir(dir))
+		if records[path.Join(root, "specifications", path.Base(dir)+".gemspec")] {
 			return true
 		}
 	}

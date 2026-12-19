@@ -22,7 +22,7 @@ func TestLookup(t *testing.T) {
 		{"java17.al2023", Java, "17", false, true},
 		{"java8.al2", Java, "8", false, true},
 		{"java8", Java, "8", true, true},
-		{"ruby3.4", Ruby, "3.4", false, false},
+		{"ruby3.4", Ruby, "3.4", false, true},
 		{"provided.al2023", Provided, "", false, false},
 		{"go1.x", Go, "1", true, false},
 		{"dotnet10", DotNet, "10", false, false},
@@ -73,8 +73,15 @@ func TestRoots(t *testing.T) {
 		t.Errorf("node versioned root = %q", got)
 	}
 	ruby, _ := Lookup("ruby3.4")
-	if ruby.Roots() != nil {
-		t.Error("ruby is not modelled but returned roots")
+	if got := ruby.Roots()[0].Path; got != "vendor/bundle/ruby/3.4.0" {
+		t.Errorf("ruby function root = %q", got)
+	}
+	if got := ruby.Roots()[1].Path; got != "ruby/gems/3.4.0" {
+		t.Errorf("ruby layer root = %q", got)
+	}
+	dotnet, _ := Lookup("dotnet10")
+	if dotnet.Roots() != nil {
+		t.Error(".NET is not modelled but returned roots")
 	}
 }
 
@@ -98,7 +105,10 @@ func TestOrder(t *testing.T) {
 		{"nodejs22.x", layer("layer-versioned", 0), layer("layer-unversioned", 0), Ambiguous, ""},
 		{"java21", fn("function-lib"), layer("layer-lib", 0), Ambiguous, ""},
 		{"java21", fn("function-classes"), fn("function-lib"), Ambiguous, ""},
-		{"ruby3.4", fn("function"), layer("x", 0), Ambiguous, ""},
+		// RubyGems picks by version across GEM_PATH: no order rule.
+		{"ruby3.4", fn("function"), layer("layer-gems", 0), Ambiguous, ""},
+		{"ruby3.4", layer("layer-gems", 0), layer("layer-gems", 1), Ambiguous, ""},
+		{"dotnet10", fn("function"), layer("x", 0), Ambiguous, ""},
 	}
 	for _, tt := range tests {
 		r, err := Lookup(tt.runtime)

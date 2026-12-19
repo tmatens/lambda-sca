@@ -281,11 +281,58 @@ func TestResolve(t *testing.T) {
 		},
 		{
 			name:    "unmodelled runtime",
+			runtime: "dotnet10",
+			pkgs: []pkg{
+				{0, "dotnet", "Newtonsoft.Json", "13.0.1", "app.deps.json"},
+			},
+			want: "f0:Newtonsoft.Json@13.0.1=not-modelled",
+		},
+		{
+			name:    "ruby single gems are loaded from function and layer",
 			runtime: "ruby3.4",
 			pkgs: []pkg{
 				{0, "gem", "rack", "3.0.0", "vendor/bundle/ruby/3.4.0/specifications/rack-3.0.0.gemspec"},
+				{1, "gem", "json", "2.7.0", "ruby/gems/3.4.0/specifications/json-2.7.0.gemspec"},
+				{1, "gem", "csv", "3.3.0", "ruby/gems/3.4.0/specifications/default/csv-3.3.0.gemspec"},
 			},
-			want: "f0:rack@3.0.0=not-modelled",
+			want: "f0:rack@3.0.0=loaded l0:json@2.7.0=loaded l0:csv@3.3.0=loaded",
+		},
+		{
+			name:    "ruby copies in function and layer are ambiguous",
+			runtime: "ruby3.4",
+			pkgs: []pkg{
+				{0, "gem", "rack", "3.0.0", "vendor/bundle/ruby/3.4.0/specifications/rack-3.0.0.gemspec"},
+				{1, "gem", "rack", "3.1.0", "ruby/gems/3.4.0/specifications/rack-3.1.0.gemspec"},
+			},
+			want: "f0:rack@3.0.0=ambiguous l0:rack@3.1.0=ambiguous",
+		},
+		{
+			name:    "ruby gems for another Ruby version are off the search path",
+			runtime: "ruby3.3",
+			pkgs: []pkg{
+				{1, "gem", "rack", "3.1.0", "ruby/gems/3.3.0/specifications/rack-3.1.0.gemspec"},
+				{1, "gem", "rack", "3.1.0", "ruby/gems/3.4.0/specifications/rack-3.1.0.gemspec"},
+				{0, "gem", "json", "2.7.0", "vendor/bundle/ruby/3.4.0/specifications/json-2.7.0.gemspec"},
+			},
+			want: "f0:json@2.7.0=ambiguous l0:rack@3.1.0=loaded l0:rack@3.1.0=ambiguous",
+		},
+		{
+			name:    "one layer's platform builds of a gem are not a merge collision",
+			runtime: "ruby3.3",
+			pkgs: []pkg{
+				{1, "gem", "google-protobuf", "4.36.2", "ruby/gems/3.3.0/specifications/google-protobuf-4.36.2-x86_64-linux-gnu.gemspec"},
+				{1, "gem", "google-protobuf", "4.36.2", "ruby/gems/3.3.0/specifications/google-protobuf-4.36.2-aarch64-linux-gnu.gemspec"},
+			},
+			want: "l0:google-protobuf@4.36.2=ambiguous l0:google-protobuf@4.36.2=ambiguous",
+		},
+		{
+			name:    "ruby gem source trees and lockfiles are not placed",
+			runtime: "ruby3.3",
+			pkgs: []pkg{
+				{0, "gem", "mygem", "0.1.0", "vendor/bundle/ruby/3.3.0/bundler/gems/mygem-abc123/mygem.gemspec"},
+				{0, "gem", "rack", "3.1.0", "Gemfile.lock"},
+			},
+			want: "f0:mygem@0.1.0=ambiguous f0:rack@3.1.0=ambiguous",
 		},
 	}
 	for _, tt := range tests {
@@ -315,6 +362,20 @@ func TestResolveExplains(t *testing.T) {
 			if r.Reason == "" || len(r.Candidates) != 1 {
 				t.Errorf("ambiguous without reason or candidates: %+v", r)
 			}
+		}
+	}
+}
+
+// TestResolveRubyReason checks that two gem copies say why order does not
+// decide: RubyGems picks by version.
+func TestResolveRubyReason(t *testing.T) {
+	res := Resolve(lookup(t, "ruby3.3"), inventory(
+		pkg{0, "gem", "rack", "3.0.0", "vendor/bundle/ruby/3.3.0/specifications/rack-3.0.0.gemspec"},
+		pkg{1, "gem", "rack", "3.1.0", "ruby/gems/3.3.0/specifications/rack-3.1.0.gemspec"},
+	))
+	for _, r := range res {
+		if r.Status != Ambiguous || !strings.Contains(r.Reason, "by version and platform") || len(r.Candidates) != 1 {
+			t.Errorf("%s in %s: %s, %q, %d candidates", r.Copy.Package.Name, r.Copy.Origin.Kind, r.Status, r.Reason, len(r.Candidates))
 		}
 	}
 }
