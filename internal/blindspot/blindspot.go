@@ -30,6 +30,7 @@ const (
 	SkippedLink        Kind = "skipped-link"
 	UnreadableArchive  Kind = "unreadable-archive"
 	NameCollision      Kind = "name-collision"
+	PackedArchive      Kind = "packed-archive"
 	UnsupportedRuntime Kind = "unsupported-runtime"
 )
 
@@ -85,7 +86,7 @@ func Detect(ctx context.Context, in Input) ([]Finding, error) {
 	}
 	var out []Finding
 	out = append(out, extractionFindings(in.Manifest)...)
-	for _, d := range []func(*fileIndex) ([]Finding, error){detectJS, detectPython, detectJars, detectBinaries} {
+	for _, d := range []func(*fileIndex) ([]Finding, error){detectJS, detectPython, detectJars, detectBinaries, detectPackedArchives} {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}

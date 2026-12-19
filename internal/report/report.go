@@ -129,7 +129,22 @@ type BlindSpot struct {
 
 // WriteJSON writes r as indented JSON.
 func WriteJSON(w io.Writer, r *Report) error {
+	// The schema's arrays are always arrays: an empty one is [], not null.
+	c := *r
+	c.Engines = nonNil(c.Engines)
+	c.Origins = nonNil(c.Origins)
+	c.Packages = nonNil(c.Packages)
+	c.Findings = nonNil(c.Findings)
+	c.BlindSpots = nonNil(c.BlindSpots)
+	r = &c
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(r)
+}
+
+func nonNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
 }

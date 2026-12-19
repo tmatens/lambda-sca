@@ -6,6 +6,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -179,5 +180,27 @@ func TestSARIFShape(t *testing.T) {
 	uri := loaded["locations"].([]any)[0].(map[string]any)["physicalLocation"].(map[string]any)["artifactLocation"].(map[string]any)["uri"]
 	if uri != "function.zip/requests-2.31.0.dist-info/METADATA" {
 		t.Errorf("uri = %v", uri)
+	}
+}
+
+func TestWriteJSONEmptyArrays(t *testing.T) {
+	var b bytes.Buffer
+	if err := WriteJSON(&b, &Report{SchemaVersion: "1.0"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"engines", "origins", "packages", "findings", "blindSpots"} {
+		if !strings.Contains(b.String(), `"`+k+`": []`) {
+			t.Errorf("%s is not an empty array:\n%s", k, b.String())
+		}
+	}
+}
+
+func TestArtifactURIEncoding(t *testing.T) {
+	got := artifactURI(Origin{Origin: scan.Origin{Name: "my layer.zip"}}, "./nodejs/a b/c#d%e?.js")
+	if want := "my%20layer.zip/nodejs/a%20b/c%23d%25e%3F.js"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if got := artifactURI(Origin{Origin: scan.Origin{Name: "function.zip"}}, "lib/handler.js"); got != "function.zip/lib/handler.js" {
+		t.Errorf("plain path changed: %s", got)
 	}
 }

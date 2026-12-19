@@ -8,6 +8,10 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- A `packed-archive` blind spot, at `possible` confidence, for a tar archive
+  in which no package was identified, such as a Python sdist in a layer.
+  Its content is not scanned, and it was not reported at all before.
+
 - `--accept-blind-spot PATH` or `ORIGIN:PATH`: accept a reviewed blind spot,
   so it stays in the report but no longer makes the scan incomplete
   (ADR-0009). Blind spots covered by a lockfile or accepted are suppressed in
@@ -116,6 +120,25 @@ All notable changes are recorded here. The format follows
   means the 120-hour default.
 - `db status` and `db update` ignored extra arguments; they are now usage
   errors.
+- A package read from inside a wheel, egg or tarball listed the archive's
+  path once per file read, so `locations` held the same path two or three
+  times. Each location is now listed once.
+
+- A package inside a tar archive, such as an npm tarball cached under
+  `node_modules/.cache`, was placed on the search path by where the
+  archive sat. It made the installed copy of the same package `ambiguous`
+  instead of `loaded`. No runtime loads from a tar archive, so such a copy is
+  now off every search path: still `ambiguous` and gating, with a reason
+  that says so, and the installed copy is `loaded`.
+
+- JSON output wrote `null` for an empty `engines`, `origins`, `packages`,
+  `findings` or `blindSpots` array; it now writes `[]`.
+- SARIF `artifactLocation.uri` values were not percent-encoded, so a path
+  with a space, `#`, `%` or `?` was not a valid URI reference.
+- Two layers with the same name (the same file attached twice, two files
+  with one base name, or a layer named like the function archive) were
+  merged in the report and in SARIF fingerprints. This is now a usage error
+  that asks for `--layer NAME=PATH`.
 
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI

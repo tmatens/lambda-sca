@@ -64,6 +64,9 @@ func (s LocalSource) Artifacts(_ context.Context) (ArtifactSet, error) {
 		return ArtifactSet{}, err
 	}
 	set := ArtifactSet{Function: fn, Runtime: s.Runtime}
+	// The report, SARIF locations and fingerprints tell origins apart by
+	// name, so two with one name would be merged in every output.
+	named := map[string]string{fn.Name: "the function archive"}
 	for _, l := range s.Layers {
 		name, path := "", l
 		if n, p, ok := cutName(l); ok {
@@ -73,6 +76,11 @@ func (s LocalSource) Artifacts(_ context.Context) (ArtifactSet, error) {
 		if err != nil {
 			return ArtifactSet{}, err
 		}
+		if prev, dup := named[a.Name]; dup {
+			return ArtifactSet{}, fmt.Errorf("%w: layer %s has the same name, %q, as %s; give each layer its own name with --layer NAME=PATH",
+				errs.ErrUsage, path, a.Name, prev)
+		}
+		named[a.Name] = "layer " + path
 		set.Layers = append(set.Layers, a)
 	}
 	return set, nil

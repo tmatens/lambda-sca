@@ -98,3 +98,14 @@ is `ambiguous`. Without this, a layer's own critical-severity dependency was
 labelled `shadowed` and did not gate. Python and Java have one search path
 for all code and are unaffected. Loose JavaScript in a layer outside any
 package is not counted.
+## Amendment, 2026-12-18: packages inside tar archives
+
+No runtime imports from a tar archive. Node's `require()` cannot read an npm
+package tarball, and Python's zipimport and Java's class loader read zip
+archives only. A package found inside a `.tgz`, `.tar.gz` or other tar
+archive is therefore on no search path, wherever the archive sits. It is
+`ambiguous` on its own terms, as other off-path copies are, because the
+function may unpack it at run time, and it no longer stops an installed copy
+from being `loaded`. Zip-based archives (jars, wheels, eggs) are placed by
+where the archive sits, as before.
+
