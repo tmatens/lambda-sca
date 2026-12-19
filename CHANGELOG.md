@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Added
 
 - Layer resolution for Ruby (ADR-0008). A gem installed once in the
@@ -226,5 +228,6 @@ First release.
 - Hard links inside nested archives are summarised per archive instead of
   reported one by one.
 
-[Unreleased]: https://github.com/tmatens/lambda-sca/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/tmatens/lambda-sca/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/tmatens/lambda-sca/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/tmatens/lambda-sca/releases/tag/v0.1.0
