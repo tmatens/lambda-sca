@@ -525,8 +525,8 @@ PY
   (cd "$d/layer1/nodejs" && npm install --no-audit --no-fund --silent --no-package-lock semver@7.5.1 >/dev/null)
   printf 'exports.handler = async () => require("semver").valid("1.0.0");\n' >"$d/fn/index.js"
   layered layered-node nodejs22.x \
-    '[{"name":"semver","version":"7.5.4","status":"loaded"},{"name":"semver","version":"7.5.1","status":"shadowed"}]' \
-    "vulnerable semver in a layer, fixed one in the function"
+    '[{"name":"semver","version":"7.5.4","status":"loaded"},{"name":"semver","version":"7.5.1","status":"ambiguous"}]' \
+    "vulnerable semver in a layer, fixed one in the function; the layer also holds semver's dependencies, so another layer package may require() the layer's copy (ADR-0008, Node.js amendment)"
 
   if command -v mvn >/dev/null; then
     d=$WORK/layered-java; rm -rf "$d"; mkdir -p "$d/fn/lib" "$d/layer1/java/lib"

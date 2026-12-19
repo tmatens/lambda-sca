@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+# Steps pipe into tee; GitHub's "bash" shell sets -o pipefail, so a failing
+# command before the pipe fails the step. The default shell does not.
+defaults:
+  run:
+    shell: bash
+
 env:
   # renovate: datasource=go depName=github.com/anchore/grype
   GRYPE_VERSION: v0.124.0
