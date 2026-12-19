@@ -1,0 +1,17 @@
+{
+  "runtime": "python3.12",
+  "complete": true,
+  "packages": [
+    "datadog_lambda_py-amd64-3.12.zip python bytecode@0.19.2 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python datadog-lambda@8.131.0 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python datadog@0.56.0 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python ddtrace-internal@0.2.0 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python ddtrace@4.17.2 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python envier@0.6.1 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python opentelemetry-api@1.46.1 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python typing-extensions@4.16.0 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python ujson@6.1.0 loaded",
+    "datadog_lambda_py-amd64-3.12.zip python wrapt@2.5.2 loaded"
+  ],
+  "blindSpots": []
+}

@@ -1,0 +1,18 @@
+{
+  "runtime": "nodejs22.x",
+  "complete": false,
+  "packages": [
+    "opentelemetry-nodejs-layer.zip npm cjs-module-lexer@2.3.0 ambiguous",
+    "opentelemetry-nodejs-layer.zip npm debug@4.4.3 ambiguous",
+    "opentelemetry-nodejs-layer.zip npm es-module-lexer@3.0.5 ambiguous",
+    "opentelemetry-nodejs-layer.zip npm import-in-the-middle@3.7.1 ambiguous",
+    "opentelemetry-nodejs-layer.zip npm module-details-from-path@1.0.4 ambiguous",
+    "opentelemetry-nodejs-layer.zip npm ms@2.1.3 ambiguous",
+    "opentelemetry-nodejs-layer.zip npm require-in-the-middle@8.0.1 ambiguous"
+  ],
+  "blindSpots": [
+    "opentelemetry-nodejs-layer.zip bundled-js high 140.wrapper.js",
+    "opentelemetry-nodejs-layer.zip bundled-js high 175.wrapper.js",
+    "opentelemetry-nodejs-layer.zip bundled-js high wrapper.js"
+  ]
+}
