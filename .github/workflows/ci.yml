@@ -17,6 +17,15 @@ concurrency:
 permissions:
   contents: read
 
+# Go build cache: each job restores and saves its own, keyed by job (and
+# build target), because setup-go's built-in cache uses one key for every job
+# and the first job to finish, the smallest build, wins the save: the test job
+# then restored a 23 MB cache and compiled Syft and Grype from scratch. Only
+# pushes to main save, so pull requests read main's caches without filling
+# the repository's cache quota with per-PR copies. The key changes only with
+# go.mod and go.sum, so the cache holds the dependencies, which are most of
+# the compile time; this repository's own packages are rebuilt each run.
+
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -27,6 +36,15 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false # one cache per job: see the comment at the top
+      - id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-test-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-test-
       - name: gofmt
         run: |
           unformatted="$(gofmt -l .)"
@@ -43,6 +61,13 @@ jobs:
         run: go vet ./...
       - name: go test
         run: go test -race ./...
+      - if: github.event_name == 'push' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-test-${{ hashFiles('go.mod', 'go.sum') }}
       - name: golden files unchanged by tests
         run: git diff --exit-code
       # ADR-0020: a scan makes no network connection. The tests deny the
@@ -89,10 +114,26 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false # one cache per job: see the comment at the top
+      - id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-fuzz-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-fuzz-
       - name: fuzz ${{ matrix.target }}
         env:
           TARGET: ${{ matrix.target }}
         run: go test ./internal/archive -run '^$' -fuzz "^${TARGET}\$" -fuzztime 60s
+      - if: github.event_name == 'push' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-fuzz-${{ hashFiles('go.mod', 'go.sum') }}
       - name: upload failing input
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -116,6 +157,15 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false # one cache per job: see the comment at the top
+      - id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-build-${{ matrix.target }}-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-build-${{ matrix.target }}-
       - name: build ${{ matrix.target }}
         env:
           TARGET: ${{ matrix.target }}
@@ -123,6 +173,13 @@ jobs:
         run: |
           GOOS="${TARGET%/*}" GOARCH="${TARGET#*/}" go build -trimpath -o lambda-sca ./cmd/lambda-sca
           ls -l lambda-sca
+      - if: github.event_name == 'push' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-build-${{ matrix.target }}-${{ hashFiles('go.mod', 'go.sum') }}
 
   lint:
     runs-on: ubuntu-24.04
@@ -133,10 +190,26 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false # one cache per job: see the comment at the top
+      - id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-lint-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-lint-
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           # renovate: datasource=github-releases depName=golangci/golangci-lint
           version: v2.16.0
+      - if: github.event_name == 'push' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-lint-${{ hashFiles('go.mod', 'go.sum') }}
 
   actionlint:
     runs-on: ubuntu-24.04
@@ -147,6 +220,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false # needs only the actionlint module
       - name: actionlint
         env:
           # renovate: datasource=go depName=github.com/rhysd/actionlint
