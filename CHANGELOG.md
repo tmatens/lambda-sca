@@ -44,6 +44,15 @@ All notable changes are recorded here. The format follows
   `dev`: the module version for `go install`, or a pseudo-version naming the
   commit (and `+dirty`) for a build from a checkout. `lambda-sca version`
   and the report header both show it. Release builds are unchanged.
+### Documentation
+
+- README: building from source (`CGO_ENABLED=0`), where the vulnerability
+  database lives and how large it is, how its age is measured, keeping it
+  fresh in CI, the lockfile file-name rule and `--layer NAME=PATH`.
+- ADRs 0005 (engine update cadence), 0007 (catalog per origin), 0011
+  (database lifecycle) and 0012 (test determinism), which other documents
+  already cited.
+- `AGENTS.md` and `docs/MAINTAINING.md`.
 
 ### Fixed
 
