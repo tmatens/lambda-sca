@@ -152,3 +152,56 @@ jobs:
           # renovate: datasource=go depName=github.com/rhysd/actionlint
           ACTIONLINT_VERSION: v1.7.12
         run: go run "github.com/rhysd/actionlint/cmd/actionlint@${ACTIONLINT_VERSION}"
+
+  # CONTRIBUTING.md asks for a DCO sign-off on every commit. Merge commits
+  # are skipped: they carry no authored content, and squash merging keeps
+  # them off main. Renovate's bot identity cannot add a trailer.
+  dco:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: every PR commit carries a Signed-off-by matching its author
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          bot='^[0-9]+\+(renovate|dependabot|github-actions)\[bot\]@users\.noreply\.github\.com$'
+          bad=0
+          while IFS=$'\t' read -r sha name email; do
+            if printf '%s' "$email" | grep -qiE "$bot"; then
+              continue
+            fi
+            if ! git log -1 --format='%B' "$sha" | grep -qiF "Signed-off-by: ${name} <${email}>"; then
+              echo "::error::${sha} $(git log -1 --format='%s' "$sha"): no 'Signed-off-by: ${name} <${email}>'"
+              bad=1
+            fi
+          done < <(git log --no-merges --format='%H%x09%an%x09%ae' "${BASE_SHA}..${HEAD_SHA}")
+          if [ "$bad" = 1 ]; then
+            echo "::error::Add the trailer with 'git rebase --signoff ${BASE_SHA}' and push with --force-with-lease."
+            exit 1
+          fi
+
+  # The single required status check: branch protection names this job,
+  # not each job above, so adding or renaming a job never strands a PR
+  # waiting on a check that no longer runs. Skipped counts as success, so
+  # pull-request-only jobs do not block pushes to main.
+  ci-ok:
+    if: always()
+    needs: [test, fuzz, build, lint, actionlint, dco]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: every required job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS"
+          if ! echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or .value.result == "skipped")' >/dev/null; then
+            echo "::error::One or more required CI jobs failed or were cancelled."
+            exit 1
+          fi
