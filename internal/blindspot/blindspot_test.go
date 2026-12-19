@@ -388,3 +388,26 @@ func TestPackageRoot(t *testing.T) {
 		}
 	}
 }
+
+func TestPackedArchives(t *testing.T) {
+	files := fstest.MapFS{
+		"python/PyYAML-5.3.tar.gz":    file("\x1f\x8b"),
+		"vendor/lodash-4.17.4.tgz":    file("\x1f\x8b"),
+		"vendor/notes.txt":            file("x"),
+		"lib/app.jar":                 file("PK"),
+		"node_modules/x/package.json": file("{}"),
+	}
+	out, err := Detect(context.Background(), Input{FS: files, Identified: []string{"vendor/lodash-4.17.4.tgz"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, f := range out {
+		if f.Kind == PackedArchive {
+			got = append(got, fmt.Sprintf("%s:%s:%s", f.Path, f.SubKind, f.Confidence))
+		}
+	}
+	if want := "python/PyYAML-5.3.tar.gz:tar.gz:possible"; len(got) != 1 || got[0] != want {
+		t.Errorf("got %v, want only %s (an identified tarball is not a blind spot)", got, want)
+	}
+}

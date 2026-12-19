@@ -25,6 +25,7 @@ Kinds of blind spot:
 | `skipped-link` | A symlink, hard link or special file that extraction refused to create |
 | `name-collision` | A file the scanning machine's file system could not hold beside another whose name differs only in case or Unicode normalisation (macOS by default); Lambda's file system holds both |
 | `unreadable-archive` | A nested archive that could not be read |
+| `packed-archive` | A tar archive (a Python sdist, a vendored tarball) in which no package was identified; always `possible`, because no runtime loads from one (added 2026-12-18) |
 
 Each finding has a confidence:
 

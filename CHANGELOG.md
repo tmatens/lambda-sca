@@ -8,6 +8,10 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- A `packed-archive` blind spot, at `possible` confidence, for a tar archive
+  in which no package was identified, such as a Python sdist in a layer.
+  Its content is not scanned, and it was not reported at all before.
+
 - `--accept-blind-spot PATH` or `ORIGIN:PATH`: accept a reviewed blind spot,
   so it stays in the report but no longer makes the scan incomplete
   (ADR-0009). Blind spots covered by a lockfile or accepted are suppressed in
