@@ -58,6 +58,16 @@ func TestCatalog(t *testing.T) {
 		fixturegen.File("lsca_fixture_py-1.0.0.dist-info/RECORD", ""),
 		fixturegen.File("requirements.txt", "lsca-fixture-py==1.0.0\nonly-declared==3.1.0\n"),
 		fixturegen.File("node_modules/lsca-fixture-npm/package.json", `{"name":"lsca-fixture-npm","version":"1.1.0"}`),
+		// Bundler's vendor/bundle tree, with the Gemfile.lock it came from.
+		fixturegen.File("vendor/bundle/ruby/3.3.0/specifications/lsca-fixture-gem-1.2.0.gemspec",
+			"Gem::Specification.new do |s|\n  s.name = \"lsca-fixture-gem\"\n  s.version = \"1.2.0\"\nend\n"),
+		fixturegen.File("Gemfile.lock", "GEM\n  remote: https://rubygems.org/\n  specs:\n    lsca-fixture-gem (1.2.0)\n    only-declared-gem (0.9.0)\n\nPLATFORMS\n  ruby\n\nDEPENDENCIES\n  lsca-fixture-gem\n  only-declared-gem\n"),
+		// A gem's own source tree declares it; it is not installed.
+		fixturegen.File("vendored/src-gem/src-gem.gemspec",
+			"Gem::Specification.new do |s|\n  s.name = \"src-gem\"\n  s.version = \"0.3.0\"\nend\n"),
+		// Composer's vendor tree, with its lockfile.
+		fixturegen.File("vendor/composer/installed.json", `{"packages":[{"name":"lsca/fixture-php","version":"2.0.0","version_normalized":"2.0.0.0","type":"library"}],"dev":false}`),
+		fixturegen.File("composer.lock", `{"packages":[{"name":"lsca/fixture-php","version":"2.0.0","type":"library"}],"packages-dev":[]}`),
 		fixturegen.Entry{Name: "lib/lsca-fixture-java-1.0.0.jar", Body: jar(pom("org.example.lsca", "lsca-fixture-java", "1.0.0"))},
 		fixturegen.Entry{Name: "lib/fat.jar", Body: jar(pom("org.example.fat", "fat", "1.0.0"), fixturegen.Entry{Name: "BOOT-INF/lib/inner-lib-2.0.0.jar", Body: inner})},
 		// The function archive is itself an uber-jar: loose descriptors.
@@ -98,6 +108,10 @@ func TestCatalog(t *testing.T) {
 		{"java-archive inner-lib@2.0.0", catalog.Installed, "lib/fat.jar"},
 		{"java-archive uber-dep@4.5.6", catalog.Installed, "META-INF/maven/org.example.uber/uber-dep/pom.properties"},
 		{"python only-declared@3.1.0", catalog.Declared, "requirements.txt"},
+		{"gem lsca-fixture-gem@1.2.0", catalog.Installed, "vendor/bundle/ruby/3.3.0/specifications/lsca-fixture-gem-1.2.0.gemspec"},
+		{"gem only-declared-gem@0.9.0", catalog.Declared, "Gemfile.lock"},
+		{"gem src-gem@0.3.0", catalog.Declared, "vendored/src-gem/src-gem.gemspec"},
+		{"php-composer lsca/fixture-php@2.0.0", catalog.Installed, "vendor/composer/installed.json"},
 	} {
 		p, ok := got[want.key]
 		if !ok {
@@ -123,6 +137,17 @@ func TestCatalog(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("lsca-fixture-py reported %d times, want 1", n)
+	}
+	for _, name := range []string{"lsca-fixture-gem", "lsca/fixture-php"} {
+		n := 0
+		for _, p := range inv.Origins[0].Packages {
+			if p.Name == name {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("%s reported %d times, want 1", name, n)
+		}
 	}
 	if v := c.Version(); v == "" {
 		t.Error("empty engine version")

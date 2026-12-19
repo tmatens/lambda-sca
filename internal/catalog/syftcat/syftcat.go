@@ -38,11 +38,22 @@ import (
 var installedCatalogers = map[string]bool{
 	"python-installed-package-cataloger": true,
 	"javascript-package-cataloger":       true,
+	"php-composer-installed-cataloger":   true,
+	"perl-cpan-installed-cataloger":      true,
 	"java-archive-cataloger":             true,
 	"go-module-binary-cataloger":         true,
+	"cargo-auditable-binary-cataloger":   true,
 	"graalvm-native-image-cataloger":     true,
 	"dotnet-deps-binary-cataloger":       true,
 	"binary-classifier-cataloger":        true,
+}
+
+// installedOnlyInImages are the catalogers of installed trees that Syft's
+// directory selection leaves out: it assumes a directory is a source
+// checkout. A Lambda artifact is what was deployed, so they are added.
+var installedOnlyInImages = []string{
+	"javascript-package-cataloger",     // node_modules/*/package.json
+	"php-composer-installed-cataloger", // vendor/composer/installed.json
 }
 
 // peCataloger is Syft's cataloger for native Windows PE files (ADR-0021).
@@ -120,9 +131,9 @@ func (c *Cataloger) config() *syft.CreateSBOMConfig {
 
 	return syft.DefaultCreateSBOMConfig().
 		WithTool("lambda-sca", "").
-		// An extracted Lambda artifact is an installed tree. Syft's default
-		// directory selection skips node_modules/*/package.json. It is not
-		// an OS image, so OS package-database catalogers are left out (the
+		// An extracted Lambda artifact is an installed tree, so the
+		// installed-package catalogers Syft runs only on images are added.
+		// It is not an OS image, so OS package-database catalogers are left out (the
 		// RPM one also needs a SQLite driver lambda-sca does not register).
 		// Lambda runs Linux, so a native Windows executable or DLL is never
 		// loaded; the PE cataloger only turns files such as setuptools'
@@ -130,7 +141,7 @@ func (c *Cataloger) config() *syft.CreateSBOMConfig {
 		// assemblies are PE files too, but the dotnet catalogers read them.
 		WithCatalogerSelection(cataloging.NewSelectionRequest().
 			WithDefaults("directory").
-			WithAdditions("javascript-package-cataloger").
+			WithAdditions(installedOnlyInImages...).
 			WithRemovals("os", peCataloger)).
 		WithPackagesConfig(pc).
 		WithArchiveConfig(cataloging.ArchiveSearchConfig{
@@ -154,7 +165,7 @@ func convert(p pkg.Package) catalog.Package {
 		Evidence: catalog.Declared,
 		Opaque:   p,
 	}
-	if installedCatalogers[p.FoundBy] {
+	if installedCatalogers[p.FoundBy] || installedGemspec(p) {
 		cp.Evidence = catalog.Installed
 	}
 	// Files read inside an archive Syft does not index (a wheel, an egg, a
@@ -286,4 +297,23 @@ func normalizeGoStdlib(p pkg.Package) pkg.Package {
 		p.PURL = "pkg:golang/stdlib@" + strings.TrimPrefix(m[1], "go")
 	}
 	return p
+}
+
+// installedGemspec reports whether p was read from the gemspec RubyGems
+// writes into <gem dir>/specifications when it installs a gem. Syft's
+// generic gemspec cataloger matches that file too, and since Syft merges
+// identical packages keeping the first cataloger's name, the cataloger
+// cannot tell installed from declared; the location can. A .gemspec in a
+// gem's own source tree is a declaration.
+func installedGemspec(p pkg.Package) bool {
+	if p.Type != pkg.GemPkg {
+		return false
+	}
+	for _, l := range p.Locations.ToSlice() {
+		lp := "/" + locationPath(l)
+		if strings.HasSuffix(lp, ".gemspec") && (path.Base(path.Dir(lp)) == "specifications" || strings.HasSuffix(path.Dir(lp), "/specifications/default")) {
+			return true
+		}
+	}
+	return false
 }

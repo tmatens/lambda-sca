@@ -8,6 +8,17 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- Installed Ruby gems are reported with `installed` evidence instead of
+  `declared`: a gemspec under a `specifications/` directory is the record
+  RubyGems writes on install. Their `Gemfile.lock` entries are dropped as
+  duplicates, as `requirements.txt` entries already were for Python.
+- PHP packages installed by Composer are read from
+  `vendor/composer/installed.json`, with `installed` evidence. Before, only
+  `composer.lock` was read, so the packages of a function deployed without
+  it were not inventoried. Syft reads that file only in container images by default.
+- Packages from `cargo auditable` metadata in Rust binaries, and from
+  installed Perl modules, are labelled `installed`.
+
 - `docs/verifying-releases.md` pins the Go toolchain for a rebuild. With
   any other Go version, a newer one included, the rebuilt binary differs.
 
