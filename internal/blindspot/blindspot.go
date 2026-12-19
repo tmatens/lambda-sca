@@ -29,6 +29,7 @@ const (
 	OpaqueBinary       Kind = "opaque-binary"
 	SkippedLink        Kind = "skipped-link"
 	UnreadableArchive  Kind = "unreadable-archive"
+	NameCollision      Kind = "name-collision"
 	UnsupportedRuntime Kind = "unsupported-runtime"
 )
 
@@ -116,6 +117,14 @@ func extractionFindings(m *archive.Manifest) []Finding {
 	for _, s := range m.Skipped {
 		if outer, _, ok := strings.Cut(s.Path, "!/"); ok {
 			nested[outer]++
+			continue
+		}
+		if s.Kind == archive.SkipNameCollision {
+			out = append(out, Finding{
+				Kind: NameCollision, Path: s.Path, Confidence: High,
+				Signals:     []string{"not-extracted"},
+				Remediation: "Another file's name differs from this one only in case or Unicode normalisation, and this machine's file system cannot hold both, so this one was not scanned. Lambda's file system can. Scan on Linux, or on a case-sensitive volume.",
+			})
 			continue
 		}
 		out = append(out, Finding{

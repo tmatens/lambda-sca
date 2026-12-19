@@ -11,6 +11,7 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"syscall"
 )
 
 // Manifest records what Extract wrote and what it chose not to.
@@ -28,6 +29,8 @@ type Manifest struct {
 	// CaseCollisions are groups of paths that differ only in case. They
 	// extract correctly on Lambda's case-sensitive file system but not on
 	// every developer machine, and they are a common way to hide a file.
+	// Where the local file system folds them together, every file after
+	// the first is in Skipped as a name collision.
 	CaseCollisions [][]string
 	// WrittenBytes is the total size of Files.
 	WrittenBytes int64
@@ -51,6 +54,11 @@ const (
 	SkipSymlink  SkipKind = "symlink"
 	SkipHardlink SkipKind = "hardlink"
 	SkipSpecial  SkipKind = "special-file"
+	// SkipNameCollision is a regular file the local file system could not
+	// hold beside another one: their names differ only in case or Unicode
+	// normalisation, which macOS file systems fold by default and Lambda's
+	// does not.
+	SkipNameCollision SkipKind = "name-collision"
 )
 
 // Skipped is an entry that was recorded but not written.
@@ -276,7 +284,9 @@ func (e *extractor) write(plan []planned, archiveSize int64) error {
 		}
 		switch p.kind {
 		case kindDir:
-			if err := mkdir(p.name); err != nil {
+			// A directory folded onto an existing file holds nothing yet;
+			// the files under it are recorded as they fail.
+			if err := mkdir(p.name); err != nil && !folded(err) {
 				return err
 			}
 			continue
@@ -287,10 +297,15 @@ func (e *extractor) write(plan []planned, archiveSize int64) error {
 			e.m.Skipped = append(e.m.Skipped, Skipped{Path: p.name, Kind: SkipSpecial})
 			continue
 		}
-		if err := mkdir(path.Dir(p.name)); err != nil {
-			return err
+		err := mkdir(path.Dir(p.name))
+		var out *os.File
+		if err == nil {
+			out, err = e.dest.OpenFile(p.name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		}
-		out, err := e.dest.OpenFile(p.name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if folded(err) {
+			e.m.Skipped = append(e.m.Skipped, Skipped{Path: p.name, Kind: SkipNameCollision})
+			continue
+		}
 		if err != nil {
 			return err
 		}
@@ -320,6 +335,15 @@ func (e *extractor) write(plan []planned, archiveSize int64) error {
 		e.m.Dirs = append(e.m.Dirs, d)
 	}
 	return nil
+}
+
+// folded reports whether err means the file system mapped a name onto one
+// already written. check refused exact duplicates and file/directory
+// clashes, so the only way left for a path to exist already, or for a
+// parent to be a file, is a file system that folds case or normalises
+// Unicode.
+func folded(err error) bool {
+	return errors.Is(err, fs.ErrExist) || errors.Is(err, syscall.ENOTDIR)
 }
 
 // copyEntry copies one entry's content to w, charging every byte to the

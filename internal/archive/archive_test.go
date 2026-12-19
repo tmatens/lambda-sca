@@ -282,3 +282,32 @@ func TestInvalidLimits(t *testing.T) {
 		t.Errorf("MaxDepth 0 refused: %v", err)
 	}
 }
+
+// TestExtractFoldedNames simulates a file system that folds case: a name
+// the archive holds once already exists on disk, as "mod.py" does after
+// "Mod.py" is written on macOS. The entry is recorded, not fatal.
+func TestExtractFoldedNames(t *testing.T) {
+	data := fixturegen.ZIP(
+		fixturegen.Entry{Name: "lambda_function.py", Body: []byte("x")},
+		fixturegen.Entry{Name: "mod.py", Body: []byte("x")},
+		fixturegen.Dir("pkg/"),
+		fixturegen.Entry{Name: "pkg/a.py", Body: []byte("x")},
+	)
+	s := newSandbox(t)
+	for _, planted := range []string{"mod.py", "pkg"} {
+		if err := os.WriteFile(filepath.Join(s.dest, planted), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m, err := s.extract(data, budget(t, nil))
+	if err != nil {
+		t.Fatalf("Extract: %v", err)
+	}
+	want := []Skipped{{Path: "mod.py", Kind: SkipNameCollision}, {Path: "pkg/a.py", Kind: SkipNameCollision}}
+	if !reflect.DeepEqual(m.Skipped, want) {
+		t.Errorf("Skipped = %+v, want %+v", m.Skipped, want)
+	}
+	if len(m.Files) != 1 || m.Files[0].Path != "lambda_function.py" {
+		t.Errorf("Files = %+v, want only lambda_function.py", m.Files)
+	}
+}

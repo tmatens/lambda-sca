@@ -23,6 +23,7 @@ Kinds of blind spot:
 | `shaded-jar` | A jar whose classes were merged or relocated without the Maven descriptors that identify them |
 | `opaque-binary` | A native executable or library with no metadata a cataloger reads (PyInstaller, Node single-executable, Rust without cargo-auditable, shared libraries) |
 | `skipped-link` | A symlink, hard link or special file that extraction refused to create |
+| `name-collision` | A file the scanning machine's file system could not hold beside another whose name differs only in case or Unicode normalisation (macOS by default); Lambda's file system holds both |
 | `unreadable-archive` | A nested archive that could not be read |
 
 Each finding has a confidence:
