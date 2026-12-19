@@ -13,6 +13,7 @@ import (
 	"os"
 	"path"
 	"runtime/debug"
+	"slices"
 	"strings"
 
 	"github.com/anchore/packageurl-go"
@@ -154,8 +155,12 @@ func convert(p pkg.Package) catalog.Package {
 	if installedCatalogers[p.FoundBy] {
 		cp.Evidence = catalog.Installed
 	}
+	// Files read inside an archive Syft does not index (a wheel, an egg, a
+	// tarball) each render as the archive's path, so drop repeats.
 	for _, l := range p.Locations.ToSlice() {
-		cp.Locations = append(cp.Locations, locationPath(l))
+		if lp := locationPath(l); !slices.Contains(cp.Locations, lp) {
+			cp.Locations = append(cp.Locations, lp)
+		}
 	}
 	return cp
 }

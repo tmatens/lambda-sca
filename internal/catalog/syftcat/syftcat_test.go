@@ -126,3 +126,51 @@ func TestCatalog(t *testing.T) {
 		t.Error("empty engine version")
 	}
 }
+
+// TestCatalogLocationsAreUnique: each file Syft reads inside a wheel renders
+// as the wheel's own path, which listed it once per file read.
+func TestCatalogLocationsAreUnique(t *testing.T) {
+	nettest.Deny(t)
+	whl := fixturegen.ZIP(
+		fixturegen.File("lsca_fixture_py-1.0.0.dist-info/METADATA", "Metadata-Version: 2.1\nName: lsca-fixture-py\nVersion: 1.0.0\n"),
+		fixturegen.File("lsca_fixture_py-1.0.0.dist-info/RECORD", "lsca_fixture_py/__init__.py,,\n"),
+		fixturegen.File("lsca_fixture_py-1.0.0.dist-info/top_level.txt", "lsca_fixture_py\n"),
+		fixturegen.File("lsca_fixture_py/__init__.py", ""),
+	)
+	layer := fixturegen.ZIP(fixturegen.Entry{Name: "python/lsca_fixture_py-1.0.0-py3-none-any.whl", Body: whl})
+	dir := t.TempDir()
+	p := filepath.Join(dir, "layer.zip")
+	if err := os.WriteFile(p, layer, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	fn := filepath.Join(dir, "fn.zip")
+	if err := os.WriteFile(fn, fixturegen.ZIP(fixturegen.File("lambda_function.py", "")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	limits := archive.DefaultLimits()
+	inv, err := scan.Inventorize(context.Background(), input.ArtifactSet{
+		Function: input.Archive{Path: fn, Name: "fn.zip"}, Layers: []input.Archive{{Path: p, Name: "layer.zip"}}, Runtime: "python3.12",
+	}, limits, New(limits))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, o := range inv.Origins {
+		for _, pk := range o.Packages {
+			if pk.Name != "lsca-fixture-py" {
+				continue
+			}
+			found = true
+			seen := map[string]bool{}
+			for _, l := range pk.Locations {
+				if seen[l] {
+					t.Errorf("location %s listed twice: %v", l, pk.Locations)
+				}
+				seen[l] = true
+			}
+		}
+	}
+	if !found {
+		t.Fatal("the wheel's package was not cataloged")
+	}
+}

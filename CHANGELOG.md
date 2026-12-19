@@ -120,6 +120,10 @@ All notable changes are recorded here. The format follows
   means the 120-hour default.
 - `db status` and `db update` ignored extra arguments; they are now usage
   errors.
+- A package read from inside a wheel, egg or tarball listed the archive's
+  path once per file read, so `locations` held the same path two or three
+  times. Each location is now listed once.
+
 - A package inside a tar archive, such as an npm tarball cached under
   `node_modules/.cache`, was placed on the search path by where the
   archive sat. It made the installed copy of the same package `ambiguous`
