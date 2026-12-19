@@ -2,7 +2,7 @@
 
 Offline software composition analysis for AWS Lambda function and layer
 archives. Go, one static binary, Syft and Grype linked as libraries,
-Apache-2.0. Pre-release.
+Apache-2.0. Released as 0.x.
 
 Read [README.md](README.md) for behaviour, [PLAN.md](PLAN.md) for the design,
 and [docs/adr](docs/adr) for decisions. A change that reverses an ADR comes
