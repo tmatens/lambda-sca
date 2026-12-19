@@ -56,6 +56,13 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- A Go binary built with `GOEXPERIMENT` set, such as a FIPS build
+  (`X:boringcrypto`) or a binary from a distribution toolchain, had its
+  standard library version recorded as `go1.26.1-X:nodwarf5`. No advisory
+  range matched that version, so every Go standard-library vulnerability was
+  missed. A binary built with go1.26.1 matched 48; the same version with
+  the suffix matched none. The suffix is now dropped before matching.
+
 - Packages in a Lambda extension (a file in a layer's `extensions/`
   directory, which Lambda starts in its own process) were `ambiguous`,
   outside every documented search path. They are now `loaded`, citing the
