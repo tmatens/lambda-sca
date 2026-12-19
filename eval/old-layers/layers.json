@@ -1,0 +1,203 @@
+{
+  "comment": "Older releases of the public layers in eval/real-layers, pinned by checksum, for the study in README.md. Not scanned in CI.",
+  "layers": [
+    {
+      "project": "aws/aws-sdk-pandas",
+      "release": "3.17.0",
+      "released": "2026-06-25",
+      "file": "pandas-3.17.0.zip",
+      "url": "https://github.com/aws/aws-sdk-pandas/releases/download/3.17.0/awswrangler-layer-3.17.0-py3.12.zip",
+      "sha256": "a8f489da67ebf377336119ff238aafd10b3e1ac60611add5b371aecdb92d37b0",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "aws/aws-sdk-pandas",
+      "release": "3.14.0",
+      "released": "2025-10-30",
+      "file": "pandas-3.14.0.zip",
+      "url": "https://github.com/aws/aws-sdk-pandas/releases/download/3.14.0/awswrangler-layer-3.14.0-py3.12.zip",
+      "sha256": "a74697a07a4629e81cca96a67efbc8445eddce8810a9d0a0acc43ee680588c0e",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "aws/aws-sdk-pandas",
+      "release": "3.10.1",
+      "released": "2024-12-04",
+      "file": "pandas-3.10.1.zip",
+      "url": "https://github.com/aws/aws-sdk-pandas/releases/download/3.10.1/awswrangler-layer-3.10.1-py3.12.zip",
+      "sha256": "69485305cbb52283770ddcde9e0d01307fdacc5d61b5039103d186511d3ea6b7",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "DataDog/datadog-lambda-python",
+      "release": "v8.125.0",
+      "released": "2026-05-06",
+      "file": "datadog-8.125.0.zip",
+      "url": "https://github.com/DataDog/datadog-lambda-python/releases/download/v8.125.0/datadog_lambda_py-amd64-3.12.zip",
+      "sha256": "f3b2f0aba3f52fbae32773937c4c22429b84a4efb207d5a61009f0e853881c68",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "DataDog/datadog-lambda-python",
+      "release": "v8.120.0",
+      "released": "2025-12-11",
+      "file": "datadog-8.120.0.zip",
+      "url": "https://github.com/DataDog/datadog-lambda-python/releases/download/v8.120.0/datadog_lambda_py-amd64-3.12.zip",
+      "sha256": "d910f43683cc9762fbfc7952c73e517aad6f3f62f99fb783ef19e3eef2cd1ea1",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "getsentry/sentry-python",
+      "release": "2.64.0",
+      "released": "2026-06-30",
+      "file": "sentry-2.64.0.zip",
+      "url": "https://github.com/getsentry/sentry-python/releases/download/2.64.0/sentry-python-serverless-2.64.0.zip",
+      "sha256": "0f9867b46b52fcb6f49a9798ac485d2cddbac93fe667c41b3a6841c38a8b6af5",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "getsentry/sentry-python",
+      "release": "2.48.0",
+      "released": "2025-12-16",
+      "file": "sentry-2.48.0.zip",
+      "url": "https://github.com/getsentry/sentry-python/releases/download/2.48.0/sentry-python-serverless-2.48.0.zip",
+      "sha256": "8b7b3264e3af512819bd2063a818e48b9499849a51ba34587cfbdb5475708890",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "getsentry/sentry-python",
+      "release": "2.19.2",
+      "released": "2024-12-06",
+      "file": "sentry-2.19.2.zip",
+      "url": "https://github.com/getsentry/sentry-python/releases/download/2.19.2/sentry-python-serverless-2.19.2.zip",
+      "sha256": "f625c4ec755790bc27d19978f7a0b9ce15bc08489ad51d59459eb07275bb8fde",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-python/0.20.0",
+      "released": "2026-05-08",
+      "file": "otel-python-0.20.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-python/0.20.0/opentelemetry-python-layer.zip",
+      "sha256": "1b26c6328e3b4b7b2e735c8932c8c57cbedec194bdba2ab19bbde161dc9dc196",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-python/0.17.0",
+      "released": "2025-10-22",
+      "file": "otel-python-0.17.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-python/0.17.0/opentelemetry-python-layer.zip",
+      "sha256": "b45fc2ac562e455fd270500ff02d26c22e48be089a4da3d0877a01017b4ed7be",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-python/0.11.0",
+      "released": "2024-11-12",
+      "file": "otel-python-0.11.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-python/0.11.0/opentelemetry-python-layer.zip",
+      "sha256": "690a55f429faf77c27ded263c88a251fe4012a092b57220e26bdcd445df72955",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-nodejs/0.22.0",
+      "released": "2026-05-08",
+      "file": "otel-nodejs-0.22.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-nodejs/0.22.0/opentelemetry-nodejs-layer.zip",
+      "sha256": "78faed8219b03de530ddcc022389374edd53e57350131f7bdac1da63bb328316",
+      "runtime": "nodejs22.x"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-nodejs/0.19.0",
+      "released": "2025-12-09",
+      "file": "otel-nodejs-0.19.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-nodejs/0.19.0/opentelemetry-nodejs-layer.zip",
+      "sha256": "b4675c81667b62d6c2eb1a4c327b690e27c7ffc1c3023aa6305bd7b563eb966f",
+      "runtime": "nodejs22.x"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-nodejs/0.11.0",
+      "released": "2024-11-12",
+      "file": "otel-nodejs-0.11.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-nodejs/0.11.0/opentelemetry-nodejs-layer.zip",
+      "sha256": "17fd5a9b44f5bfe20a7e9c308ddae73935a61bad8fe4eaa48517fe6dde5184e0",
+      "runtime": "nodejs22.x"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-javaagent/0.20.0",
+      "released": "2026-05-08",
+      "file": "otel-java-0.20.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-javaagent/0.20.0/opentelemetry-javawrapper-layer.zip",
+      "sha256": "545ac47a6af2ff1cb778f16eb6b5cbee60f5bd27bc995c4ff100065e6170b1b5",
+      "runtime": "java21"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-javaagent/0.17.0",
+      "released": "2025-11-27",
+      "file": "otel-java-0.17.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-javaagent/0.17.0/opentelemetry-javawrapper-layer.zip",
+      "sha256": "883c6a462d992103e81a172aeb7e70751a77dc55c0c7818b4f24860884a9f282",
+      "runtime": "java21"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-javaagent/0.10.0",
+      "released": "2024-11-12",
+      "file": "otel-java-0.10.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-javaagent/0.10.0/opentelemetry-javawrapper-layer.zip",
+      "sha256": "fc7efc9a4ed61bc6673b79cede0382ccb4dc3c03c2ccecd0c0cc5b0f477e5dd9",
+      "runtime": "java21"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-ruby/0.14.0",
+      "released": "2026-05-08",
+      "file": "otel-ruby-0.14.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-ruby/0.14.0/opentelemetry-ruby-layer.zip",
+      "sha256": "409ff5d9dbfe98924611e13a68b9cb9818f43decc59fae9f84608662f0ef69c4",
+      "runtime": "ruby3.3"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-ruby/0.11.0",
+      "released": "2025-11-27",
+      "file": "otel-ruby-0.11.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-ruby/0.11.0/opentelemetry-ruby-layer.zip",
+      "sha256": "83bfbfa8567d35ff86e719573c97b84ad3b8633a8a4774b2e1df0843b82f88f7",
+      "runtime": "ruby3.3"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-collector/0.22.0",
+      "released": "2026-05-08",
+      "file": "otel-collector-0.22.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-collector/0.22.0/opentelemetry-collector-layer-amd64.zip",
+      "sha256": "096225302cec4c18027864395dca6497d787821ca38ca2a11a69ab45aa4a7dee",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-collector/0.19.0",
+      "released": "2025-11-27",
+      "file": "otel-collector-0.19.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-collector/0.19.0/opentelemetry-collector-layer-amd64.zip",
+      "sha256": "1abd841d72aceb063a2b02300538389c1efca2977fdc803b4ba7440b96d851ad",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-collector/0.12.0",
+      "released": "2024-11-12",
+      "file": "otel-collector-0.12.0.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-collector/0.12.0/opentelemetry-collector-layer-amd64.zip",
+      "sha256": "7fb60c989b6bccf943150e5d6aeb0076cb85ed5aaa6f13cff474a0d22272e02e",
+      "runtime": "python3.12"
+    }
+  ]
+}
