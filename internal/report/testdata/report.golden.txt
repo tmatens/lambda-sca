@@ -1,11 +1,18 @@
 lambda-sca test  runtime python3.12  database built 2026-12-18
+layers: 1 = deps
 
-SEVERITY  ID                   PACKAGE   VERSION  FIXED IN  ORIGIN          LOADED                        EVIDENCE
-Medium    GHSA-9wx4-h78v-vm56  requests  2.31.0   2.32.0    function        loaded                        installed
-Medium    GHSA-9wx4-h78v-vm56  requests  2.30.0   -         layer 1 (deps)  shadowed (vex: not_affected)  installed
+SEVERITY  ID                   PACKAGE   VERSION  FIXED IN  ORIGIN    LOADED                        EVIDENCE
+Medium    GHSA-9wx4-h78v-vm56  requests  2.31.0   2.32.0    function  loaded                        installed
+Medium    GHSA-9wx4-h78v-vm56  requests  2.30.0   -         layer 1   shadowed (vex: not_affected)  installed
+
+1 finding in loaded or ambiguous copies; 1 more in shadowed copies or covered
+by VEX, which never fail the scan.
 
 Blind spots: content the scan could not see into
-KIND        CONFIDENCE  ORIGIN    PATH            RECOVERED     COVERED BY
-bundled-js  high        function  lib/handler.js  0 package(s)  -
+KIND        CONFIDENCE  ORIGIN    PATH            RECOVERED            COVERED BY
+bundled-js  high        function  lib/handler.js  lodash, axios@1.6.0  -
 
-Scan INCOMPLETE: blind spots hide content from the scan. See the JSON output for remediation hints.
+To make them visible:
+  bundled-js: Ship the source map.
+
+Scan INCOMPLETE: blind spots hide content from the scan.

@@ -24,6 +24,7 @@ func sample() *Report {
 		Database:      Database{Schema: "v6.1.4", Built: time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)},
 		Runtime:       scan.RuntimeInfo{ID: "python3.12", Family: "python", Modelled: true},
 		Complete:      false,
+		Origins:       []Origin{{Origin: fn, Files: 3, Bytes: 100}, {Origin: layer, Files: 2, Bytes: 50}},
 		Packages: []Package{
 			{Index: 0, Origin: fn, Name: "requests", Version: "2.31.0", Type: "python", PURL: "pkg:pypi/requests@2.31.0", Locations: []string{"requests-2.31.0.dist-info/METADATA"}, Evidence: "installed", Resolution: Resolution{Status: "loaded"}},
 			{Index: 1, Origin: layer, Name: "requests", Version: "2.30.0", Type: "python", PURL: "pkg:pypi/requests@2.30.0", Locations: []string{"python/requests-2.30.0.dist-info/METADATA"}, Evidence: "installed", Resolution: Resolution{Status: "shadowed", ShadowedBy: &Reference{Package: 0, Origin: "function", Version: "2.31.0"}}},
@@ -33,7 +34,8 @@ func sample() *Report {
 			{ID: "GHSA-9wx4-h78v-vm56", Severity: "Medium", Package: 1, PackageName: "requests", Version: "2.30.0", Origin: layer, Resolution: "shadowed", Evidence: "installed",
 				VEX: &VEXStatus{Status: "not_affected", Justification: "vulnerable_code_not_present", Document: "a.vex.json"}},
 		},
-		BlindSpots: []BlindSpot{{Origin: fn, Finding: blindspot.Finding{Kind: blindspot.BundledJS, Path: "lib/handler.js", Confidence: blindspot.High, Signals: []string{"minified"}, Remediation: "Ship the source map."}}},
+		BlindSpots: []BlindSpot{{Origin: fn, Finding: blindspot.Finding{Kind: blindspot.BundledJS, Path: "lib/handler.js", Confidence: blindspot.High, Signals: []string{"minified"}, Remediation: "Ship the source map.",
+			Recovered: []blindspot.Recovered{{Name: "lodash", Ecosystem: "npm", Method: "legal-comments"}, {Name: "axios", Version: "1.6.0", Ecosystem: "npm", Method: "inlined-package-json"}}}}},
 	}
 }
 
@@ -141,6 +143,17 @@ func TestSARIFSuppressesCoveredBlindSpots(t *testing.T) {
 		if res.RuleID == "lambda-sca/blind-spot/bundled-js" && (len(res.Suppressions) != 1 || res.Suppressions[0].Status != "accepted") {
 			t.Errorf("covered blind spot not suppressed: %+v", res)
 		}
+	}
+}
+
+func TestWrap(t *testing.T) {
+	got := wrap("bundled-js: Bundled code hides which packages it contains. Ship the source map.", "  ", "    ", 30)
+	want := "  bundled-js: Bundled code\n    hides which packages it\n    contains. Ship the source\n    map."
+	if got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+	if got := wrap("averyveryverylongwordthatdoesnotfit", "  ", "    ", 10); got != "  averyveryverylongwordthatdoesnotfit" {
+		t.Errorf("long word: %q", got)
 	}
 }
 
