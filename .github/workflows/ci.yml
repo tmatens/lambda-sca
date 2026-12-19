@@ -264,9 +264,47 @@ jobs:
   # not each job above, so adding or renaming a job never strands a PR
   # waiting on a check that no longer runs. Skipped counts as success, so
   # pull-request-only jobs do not block pushes to main.
+  # Real published layers (eval/real-layers/layers.json), scanned against
+  # the fixture database and compared with golden summaries, so a change in
+  # what lambda-sca reports about a real layer shows up in review. The
+  # layers are pinned by SHA-256 and cached; the test itself is offline.
+  real-layers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # one cache per job: see the comment at the top
+      - id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-real-layers-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-real-layers-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/layers
+          key: real-layers-${{ hashFiles('eval/real-layers/layers.json') }}
+      - name: fetch and verify the layers
+        run: eval/real-layers/fetch.sh "$RUNNER_TEMP/layers"
+      - name: compare with the golden summaries
+        run: go test -tags reallayers ./eval/real-layers -layers "$RUNNER_TEMP/layers"
+      - if: github.event_name == 'push' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-real-layers-${{ hashFiles('go.mod', 'go.sum') }}
+
   ci-ok:
     if: always()
-    needs: [test, fuzz, build, lint, actionlint, dco]
+    needs: [test, fuzz, build, lint, actionlint, dco, real-layers]
     runs-on: ubuntu-24.04
     permissions: {}
     steps:

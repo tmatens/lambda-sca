@@ -1,0 +1,10 @@
+{
+  "runtime": "python3.12",
+  "complete": true,
+  "packages": [
+    "sentry-python-serverless-3.1.0.zip python certifi@2026.11.20 loaded",
+    "sentry-python-serverless-3.1.0.zip python sentry-sdk@3.1.0 loaded",
+    "sentry-python-serverless-3.1.0.zip python urllib3@2.8.0 loaded"
+  ],
+  "blindSpots": []
+}

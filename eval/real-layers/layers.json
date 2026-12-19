@@ -1,5 +1,5 @@
 {
-  "comment": "Public Lambda layers published as GitHub release assets, pinned by checksum. Scanned weekly by evaluate.yml. Update by hand: a new version changes the results.",
+  "comment": "Public Lambda layers published as GitHub release assets, pinned by checksum. CI scans them on every pull request and compares the result with testdata/*.golden.json (regress_test.go); evaluate.yml also scans them weekly against the real database. Update by hand: a new version changes the results, so regenerate the goldens with 'go test -tags reallayers ./eval/real-layers -layers DIR -update-golden'.",
   "layers": [
     {
       "project": "aws/aws-sdk-pandas",
@@ -32,6 +32,38 @@
       "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-collector/0.25.0/opentelemetry-collector-layer-amd64.zip",
       "sha256": "a622e17b6daceca1ee7d23ec6001f62440f399596d129bed5f87c68892befe3d",
       "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-javaagent/0.23.0",
+      "file": "opentelemetry-javawrapper-layer.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-javaagent/0.23.0/opentelemetry-javawrapper-layer.zip",
+      "sha256": "111f6267e3da8a2869003345c1dfc9bad3288e6dea4aba5533d1ea5afb78ba95",
+      "runtime": "java21"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-nodejs/0.26.0",
+      "file": "opentelemetry-nodejs-layer.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-nodejs/0.26.0/opentelemetry-nodejs-layer.zip",
+      "sha256": "3af359b1e6054b64e50beb27a4a4840d954e6ef2d041e5df3c96d496986b512f",
+      "runtime": "nodejs22.x"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-python/0.23.0",
+      "file": "opentelemetry-python-layer.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-python/0.23.0/opentelemetry-python-layer.zip",
+      "sha256": "8f754b6edae7e6b2c1823665d49acc0b34f7e88cde5aae945bccd3a6f44377ee",
+      "runtime": "python3.12"
+    },
+    {
+      "project": "open-telemetry/opentelemetry-lambda",
+      "release": "layer-ruby/0.17.0",
+      "file": "opentelemetry-ruby-layer.zip",
+      "url": "https://github.com/open-telemetry/opentelemetry-lambda/releases/download/layer-ruby/0.17.0/opentelemetry-ruby-layer.zip",
+      "sha256": "cb38e85fa409b6659add17e9b48969a03430d7cd7931e2aae6bad0a19aedf0cc",
+      "runtime": "ruby3.3"
     }
   ]
 }
