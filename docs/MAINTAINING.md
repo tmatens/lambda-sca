@@ -17,6 +17,9 @@ and [AGENTS.md](../AGENTS.md).
 - Auto-merge is enabled. Arming it on a pull request you have reviewed
   (`gh pr merge --auto --squash`) merges it when `ci-ok` passes.
 - Head branches are deleted on merge.
+- CI caches Go builds per job, saved only by runs on `main`
+  (`ci.yml`). A pull request opened while `main`'s run is still going
+  starts cold and takes about four times as long; later ones are warm.
 - A pull request that changes a golden file changes behaviour: read the
   golden diff as the change, not as noise.
 - Approving a pull request, merging someone else's, and approving CI for a
@@ -50,12 +53,10 @@ Releases follow ADR-0017 and `.github/workflows/release.yml`:
 3. The release workflow builds static binaries for linux and darwin on amd64
    and arm64, twice each to prove they are reproducible, generates SBOMs,
    and records provenance and SBOM attestations.
-4. Approve the `release` environment, then check the draft GitHub release
-   the workflow creates and publish it. While the repository is private on
-   GitHub's free plan, an environment cannot require a reviewer, so the
-   draft is the only human gate: nothing is public until it is published.
-   Add the maintainer as a required reviewer on `release` when the
-   repository goes public.
+4. Approve the `release` environment, which requires the maintainer's
+   review and deploys only `v*` tags. Then check the draft GitHub release
+   the workflow creates and publish it: nothing is public until it is
+   published.
 5. Verify the published binaries as a user would, following
    [verifying-releases.md](verifying-releases.md).
 
