@@ -8,6 +8,10 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- `--accept-blind-spot PATH` or `ORIGIN:PATH`: accept a reviewed blind spot,
+  so it stays in the report but no longer makes the scan incomplete
+  (ADR-0009). Blind spots covered by a lockfile or accepted are suppressed in
+  SARIF.
 - `lambda-sca version` and `lambda-sca help`.
 - Safe archive ingestion (`internal/archive`): every limit in ADR-0006,
   extraction through `os.Root`, nested archives checked without extraction.

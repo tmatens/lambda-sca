@@ -85,12 +85,14 @@ func TestBasics(t *testing.T) {
 func TestScanRequest(t *testing.T) {
 	be := &fakeBackend{report: &report.Report{Complete: true}}
 	code, stdout, _ := run(be, "scan", "--function", "fn.zip", "--layer", "a.zip", "--layer", "deps=b.zip",
-		"--runtime", "python3.12", "--max-entries", "10", "--strict-blind-spots", "--output", "json")
+		"--runtime", "python3.12", "--max-entries", "10", "--strict-blind-spots", "--output", "json",
+		"--accept-blind-spot", "lib/libatomic.so.1", "--accept-blind-spot", "deps:bin/*")
 	if code != ExitOK {
 		t.Fatalf("code = %d", code)
 	}
 	if be.got.Function != "fn.zip" || strings.Join(be.got.Layers, ",") != "a.zip,deps=b.zip" || be.got.Runtime != "python3.12" ||
-		be.got.Limits.MaxEntries != 10 || be.got.Limits.MaxTotalBytes != archive.DefaultLimits().MaxTotalBytes || !be.got.PossibleIsIncomplete {
+		be.got.Limits.MaxEntries != 10 || be.got.Limits.MaxTotalBytes != archive.DefaultLimits().MaxTotalBytes || !be.got.PossibleIsIncomplete ||
+		strings.Join(be.got.AcceptBlindSpots, ",") != "lib/libatomic.so.1,deps:bin/*" {
 		t.Errorf("request = %+v", be.got)
 	}
 	if !strings.Contains(stdout, `"complete": true`) {

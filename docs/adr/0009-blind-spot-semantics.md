@@ -40,7 +40,15 @@ Semantics:
 - **possible** findings are reported but do not make the scan incomplete,
   unless the user asks for that by flag.
 - A finding can be suppressed per path, so a reviewed false positive does not
-  fail every build.
+  fail every build. `--accept-blind-spot PATH` or `ORIGIN:PATH` (ORIGIN is
+  `function` or a layer's display name; PATH is a `path.Match` glob, where
+  `*` does not cross `/`) marks matching blind spots `coveredBy:
+  "accepted:<pattern>"`: they stay in every output, SARIF carries them as
+  suppressed, and they do not make the scan incomplete. A pattern that
+  matches nothing is reported as a warning, so acceptances for content that
+  has gone do not linger. OpenVEX was considered and rejected for this: its
+  statements are about a vulnerability in a product, and a blind spot is
+  neither.
 - Every finding carries a remediation hint: how to make the content visible
   (ship the source map, keep `dist-info`, keep `META-INF/maven`, build with
   cargo-auditable).

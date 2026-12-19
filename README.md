@@ -233,6 +233,23 @@ Lockfile packages are reported as `declared` and `ambiguous`: a bundler may
 have dropped some of them, so they are not claimed to be loaded, but they do
 count towards `--fail-on`.
 
+## Accepting reviewed blind spots
+
+When you have reviewed a blind spot, for example a native library you know
+the origin of, accept it by path so it no longer makes the scan incomplete:
+
+```sh
+lambda-sca scan --function function.zip --layer deps=layer.zip --runtime python3.12 \
+  --accept-blind-spot 'deps:lib/libatomic.so.1'
+```
+
+The pattern is `PATH` or `ORIGIN:PATH`, where `ORIGIN` is `function` or a
+layer's name (the `NAME=` you gave it, or its file name), and `PATH` is a glob
+in which `*` does not cross `/`. Accepted blind spots stay in the report with
+`coveredBy: "accepted:<pattern>"` and are suppressed in SARIF. A pattern that
+matches nothing prints a warning. `--allow-incomplete` still turns the
+blind-spot gate off entirely.
+
 ## Suppressing findings
 
 Record reviewed findings in an OpenVEX document and pass it with `--vex`.

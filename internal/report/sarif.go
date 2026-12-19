@@ -162,7 +162,7 @@ func WriteSARIF(w io.Writer, r *Report) error {
 		if b.Confidence != "high" {
 			lvl = "note"
 		}
-		results = append(results, sarifResult{
+		res := sarifResult{
 			RuleID:    id,
 			Level:     lvl,
 			Message:   sarifText{Text: fmt.Sprintf("%s in %s (%s confidence). %s", b.Kind, b.Origin.String(), b.Confidence, b.Remediation)},
@@ -171,7 +171,15 @@ func WriteSARIF(w io.Writer, r *Report) error {
 				"lambdaScaBlindSpot/v1": fingerprint(string(b.Kind), b.Origin.Name, b.Path),
 			},
 			Properties: map[string]any{"origin": b.Origin.String(), "signals": b.Signals},
-		})
+		}
+		// Covered by a lockfile or accepted by the user: reported, but it
+		// does not make the scan incomplete, so code scanning should not
+		// raise it as open.
+		if b.CoveredBy != "" {
+			res.Suppressions = []sarifSuppression{{Kind: "external", Status: "accepted", Justification: "covered by " + b.CoveredBy}}
+			res.Properties["coveredBy"] = b.CoveredBy
+		}
+		results = append(results, res)
 	}
 
 	// SARIF requires rules to be an array when present: a scan with no

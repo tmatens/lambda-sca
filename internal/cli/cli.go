@@ -46,6 +46,8 @@ type ScanRequest struct {
 	PossibleIsIncomplete bool
 	// Lockfiles describe bundled code in the function.
 	Lockfiles []string
+	// AcceptBlindSpots are reviewed blind spots, as PATH or ORIGIN:PATH.
+	AcceptBlindSpots []string
 }
 
 // DBStatus describes the installed database.
@@ -127,6 +129,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 		output    = fs.String("output", "table", "output format: table, json or sarif")
 		vexFiles  multiFlag
 		lockfiles multiFlag
+		accept    multiFlag
 		failOn    = fs.String("fail-on", "high", "exit 1 if a loaded or ambiguous finding has at least this severity: negligible, low, medium, high, critical, or none")
 		allowInc  = fs.Bool("allow-incomplete", false, "do not fail when blind spots make the scan incomplete")
 		limits    = archive.DefaultLimits()
@@ -138,6 +141,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	fs.DurationVar(&req.MaxDBAge, "max-db-age", 0, "refuse a database older than this (default 120h; negative disables)")
 	fs.Var(&vexFiles, "vex", "OpenVEX document to apply, repeatable")
 	fs.Var(&lockfiles, "lockfile", "lockfile the function's bundled JavaScript was built from (package-lock.json, yarn.lock, pnpm-lock.yaml, ...), repeatable")
+	fs.Var(&accept, "accept-blind-spot", "reviewed blind spot that should not make the scan incomplete, as PATH or ORIGIN:PATH (ORIGIN is 'function' or a layer name; PATH is a glob where * does not cross /), repeatable")
 	fs.BoolVar(&req.PossibleIsIncomplete, "strict-blind-spots", false, "treat 'possible' blind spots as making the scan incomplete")
 	fs.Int64Var(&limits.MaxTotalBytes, "max-total-bytes", limits.MaxTotalBytes, "limit on bytes extracted across function and layers")
 	fs.IntVar(&limits.MaxEntries, "max-entries", limits.MaxEntries, "limit on archive entries")
@@ -174,6 +178,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	req.Layers = layers
 	req.Limits = limits
 	req.Lockfiles = lockfiles
+	req.AcceptBlindSpots = accept
 
 	r, err := be.Scan(ctx, req)
 	if err != nil {

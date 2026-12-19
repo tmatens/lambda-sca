@@ -39,6 +39,10 @@ type Options struct {
 	// matched as declared, and they cover the function's bundled-JavaScript
 	// blind spots.
 	Lockfiles []string
+	// AcceptBlindSpots are reviewed blind spots, as PATH or ORIGIN:PATH
+	// globs. A matching blind spot stays in the report but does not make
+	// the scan incomplete (ADR-0009).
+	AcceptBlindSpots []string
 }
 
 // Scan runs one scan.
@@ -48,6 +52,10 @@ func Scan(ctx context.Context, opt Options) (*report.Report, error) {
 		return nil, err
 	}
 	rt, err := runtime.Lookup(set.Runtime)
+	if err != nil {
+		return nil, err
+	}
+	accept, err := parseAccept(opt.AcceptBlindSpots)
 	if err != nil {
 		return nil, err
 	}
@@ -145,6 +153,12 @@ func Scan(ctx context.Context, opt Options) (*report.Report, error) {
 			if coveredBy != "" && b.Kind == blindspot.BundledJS && o.Origin.Kind == scan.FunctionOrigin {
 				bs.CoveredBy = coveredBy
 			}
+			// A blind spot the user reviewed and accepted.
+			if bs.CoveredBy == "" {
+				if a := accepted(accept, o.Origin, b.Path); a != nil {
+					bs.CoveredBy = "accepted:" + a.pattern
+				}
+			}
 			r.BlindSpots = append(r.BlindSpots, bs)
 			if bs.CoveredBy == "" && (b.Confidence == blindspot.High || opt.PossibleIsIncomplete) {
 				r.Complete = false
@@ -165,6 +179,12 @@ func Scan(ctx context.Context, opt Options) (*report.Report, error) {
 				})
 				pkgs = append(pkgs, p)
 			}
+		}
+	}
+
+	for _, a := range accept {
+		if !a.used {
+			r.Warnings = append(r.Warnings, fmt.Sprintf("--accept-blind-spot %s matched no blind spot; remove it if the content is gone", a.pattern))
 		}
 	}
 
@@ -229,6 +249,7 @@ func (Backend) Scan(ctx context.Context, req cli.ScanRequest) (*report.Report, e
 	return Scan(ctx, Options{
 		Source:               input.LocalSource{Function: req.Function, Layers: req.Layers, Runtime: req.Runtime},
 		Lockfiles:            req.Lockfiles,
+		AcceptBlindSpots:     req.AcceptBlindSpots,
 		Limits:               req.Limits,
 		DB:                   cfg,
 		PossibleIsIncomplete: req.PossibleIsIncomplete,
