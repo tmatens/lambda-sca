@@ -73,3 +73,28 @@ than calling it outside every search path (added 2026-12-18).
   documented `nodeNN` pattern; the published table stops at `node22`.
 - Adding a runtime family, or a rule, is a data change with a citation, plus a
   fixture that exercises it.
+
+## Amendment, 2026-12-18: external extensions
+
+Every modelled family has a layer root `extensions` of kind `extension`
+(citation `lambda-extensions`, docs/research/2026-12-18-lambda-extensions.md):
+Lambda starts each file in `/opt/extensions` as an external extension, in its
+own process. A package copy in such a file is `loaded` and is left out of
+precedence groups, since it neither shadows nor is shadowed by other copies.
+Before this, the 287 Go modules in the OpenTelemetry collector extension
+layer were all `ambiguous`, "outside every documented search path". A binary
+an extension script launches from elsewhere in `/opt` stays `ambiguous`.
+## Amendment, 2026-12-18: Node.js copies in layers
+
+AWS documents that the deployment package's dependencies take precedence
+over the layers' (`nodejs-package`). That holds for `require()` calls in the
+function's own code. Node resolves `require()` from the requiring file's
+directory, through the `node_modules` of every ancestor, before `NODE_PATH`,
+and the layers merge into one `/opt`. So a package in any layer that
+requires a dependency loads the layer's copy, whatever the function holds.
+A layer copy is therefore `shadowed` by the function's copy only when the
+layers hold no package with another name that could require it; otherwise it
+is `ambiguous`. Without this, a layer's own critical-severity dependency was
+labelled `shadowed` and did not gate. Python and Java have one search path
+for all code and are unaffected. Loose JavaScript in a layer outside any
+package is not counted.

@@ -39,6 +39,17 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- Packages in a Lambda extension (a file in a layer's `extensions/`
+  directory, which Lambda starts in its own process) were `ambiguous`,
+  outside every documented search path. They are now `loaded`, citing the
+  extensions documentation, and do not shadow or get shadowed by the
+  function's packages.
+- A Node.js package in a layer was labelled `shadowed` whenever the function
+  shipped its own copy, so its findings never gated. Node resolves
+  `require()` from the requiring package's directory first, so another layer
+  package that depends on it loads the layer's copy. It is now `ambiguous`
+  unless no other package in the layers could require it.
+
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
   validates a golden SARIF file for an empty scan.

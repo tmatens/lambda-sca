@@ -75,11 +75,23 @@ func Resolve(rt runtime.Runtime, inv *scan.Inventory) []Resolution {
 		return out
 	}
 
+	res := make([]Resolution, len(copies))
+	// An extension runs as its own process, so what is linked into it is
+	// loaded whatever the function or other layers hold, and shadows
+	// nothing.
+	extension := map[int]bool{}
+	for i, c := range copies {
+		if r, ok := rootByID(rt, c.Root); ok && r.Kind == extensionKind {
+			extension[i] = true
+			res[i] = Resolution{Copy: c, Status: Loaded, Reason: "runs as an external extension in its own process", Cite: r.Cite}
+		}
+	}
+
 	groups := map[string][]int{}
 	var keys []string
 	for i, c := range copies {
-		if c.Nested != "" {
-			continue // resolved with its parent below
+		if c.Nested != "" || extension[i] {
+			continue // resolved with its parent below, or above
 		}
 		k := identity(c.Package)
 		if _, ok := groups[k]; !ok {
@@ -89,9 +101,21 @@ func Resolve(rt runtime.Runtime, inv *scan.Inventory) []Resolution {
 	}
 	sort.Strings(keys)
 
-	res := make([]Resolution, len(copies))
+	// layerNames are the top-level packages the layers hold. Layers merge
+	// into one /opt, and Node looks in node_modules of every ancestor of the
+	// requiring file, so any layer package can reach any other's directory.
+	// What is linked into an extension binary requires nothing from there.
+	layerNames := map[string]bool{}
+	for i, c := range copies {
+		if c.Nested == "" && c.Origin.Kind == scan.LayerOrigin && !extension[i] {
+			layerNames[identity(c.Package)] = true
+		}
+	}
+
 	for _, k := range keys {
-		resolveGroup(rt, copies, groups[k], res)
+		// Another package in the layers may require this one.
+		crowded := len(layerNames) > 1 || len(layerNames) == 1 && !layerNames[k]
+		resolveGroup(rt, copies, groups[k], res, crowded)
 	}
 	// A nested copy follows its parent: loaded through it if the parent is
 	// loaded, otherwise the parent's status.
@@ -118,7 +142,7 @@ func Resolve(rt runtime.Runtime, inv *scan.Inventory) []Resolution {
 	return res
 }
 
-func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution) {
+func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution, crowded bool) {
 	if len(idx) == 1 {
 		c := copies[idx[0]]
 		if c.Root == "" {
@@ -165,9 +189,21 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 		res[i] = Resolution{Copy: ci, Status: Loaded, Cite: cite, MergeCollision: collision}
 		winner := ci
 		for _, j := range idx {
-			if j != i {
-				res[j] = Resolution{Copy: copies[j], Status: Shadowed, By: &winner, Cite: cite, MergeCollision: collision}
+			if j == i {
+				continue
 			}
+			cj := copies[j]
+			// Node resolves require() from the requiring file's directory
+			// upward, through every ancestor's node_modules, before
+			// NODE_PATH. The function's copy wins only for the function's
+			// own code; another layer package can load cj, so cj is
+			// shadowed only when no other package in the layers exists.
+			if rt.Family == runtime.NodeJS && ci.Origin.Kind == scan.FunctionOrigin && cj.Origin.Kind == scan.LayerOrigin && crowded {
+				res[j] = Resolution{Copy: cj, Status: Ambiguous, Candidates: []Copy{winner}, MergeCollision: collision,
+					Reason: "the function's copy wins for the function's own code, but other layer packages resolve require() through /opt first and may load this copy"}
+				continue
+			}
+			res[j] = Resolution{Copy: cj, Status: Shadowed, By: &winner, Cite: cite, MergeCollision: collision}
 		}
 		return
 	}
@@ -270,7 +306,7 @@ func place(rt runtime.Runtime, o scan.Origin, p catalog.Package) (root, nested s
 			if n > bestLen {
 				best, bestLen = r.ID, n
 			}
-			if rt.Family == runtime.NodeJS {
+			if rt.Family == runtime.NodeJS && r.Kind != extensionKind {
 				nested = nestedParent(r.Path, loc)
 			}
 		}
@@ -281,10 +317,26 @@ func place(rt runtime.Runtime, o scan.Origin, p catalog.Package) (root, nested s
 	return best, nested
 }
 
+// extensionKind is the root kind of /opt/extensions.
+const extensionKind = "extension"
+
+func rootByID(rt runtime.Runtime, id string) (runtime.Root, bool) {
+	for _, r := range rt.Roots() {
+		if r.ID == id {
+			return r, true
+		}
+	}
+	return runtime.Root{}, false
+}
+
 // under reports whether loc sits directly in root r and how specific the
 // match is, so the longest root wins.
 func under(fam runtime.Family, r runtime.Root, loc string) (bool, int) {
 	dir := path.Dir(loc)
+	if r.Kind == extensionKind {
+		// Each file in /opt/extensions is an executable Lambda starts.
+		return dir == r.Path, len(r.Path)
+	}
 	switch fam {
 	case runtime.Python:
 		// METADATA in <root>/<name>-<version>.dist-info/ (or .egg-info).
