@@ -262,10 +262,12 @@ jobs:
           bot='^[0-9]+\+(renovate|dependabot|github-actions)\[bot\]@users\.noreply\.github\.com$'
           bad=0
           while IFS=$'\t' read -r sha name email; do
-            if printf '%s' "$email" | grep -qiE "$bot"; then
+            # Here-strings, not pipes: under pipefail, grep -q exiting at the
+            # first match can fail the writer with SIGPIPE.
+            if grep -qiE "$bot" <<<"$email"; then
               continue
             fi
-            if ! git log -1 --format='%B' "$sha" | grep -qiF "Signed-off-by: ${name} <${email}>"; then
+            if ! grep -qiF "Signed-off-by: ${name} <${email}>" <<<"$(git log -1 --format='%B' "$sha")"; then
               echo "::error::${sha} $(git log -1 --format='%s' "$sha"): no 'Signed-off-by: ${name} <${email}>'"
               bad=1
             fi
