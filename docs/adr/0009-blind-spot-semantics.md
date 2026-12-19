@@ -87,3 +87,25 @@ alone: a library in a gem directory with no identified specification under
 the same prefix is still reported. It was added after the OpenTelemetry Ruby
 layer exited 3 for the native extensions of google-protobuf and bigdecimal,
 both of which had been identified and matched.
+## Amendment, 2026-12-18: shaded function jars
+
+A jar in `lib/` is flagged `shaded-jar` when its classes span three or more
+top-level package roots with fewer Maven descriptors than roots; the
+cataloger identifies an ordinary library jar by its manifest and file name.
+A function deployed as one jar is extracted into `/var/task`, where nothing
+identifies loose classes, so there two roots with no descriptor at all are
+enough. Desktop testing found the gap: log4j-core 2.14.1's classes shaded
+into a function jar with `META-INF` stripped produced a clean report and
+exit 0. A function whose own code spans two roots is a false positive that
+`--accept-blind-spot` can record.
+
+A package root is the first two segments of a package that starts with a
+domain or shared namespace (`com.fasterxml`, `javax.servlet`) and the first
+segment otherwise (`kotlin`, `okhttp3`), so kotlin-stdlib is one project, not
+one per `kotlin.*` package. A jar in `lib/` whose only signal is packages
+relocated under its single root, with at most one descriptor, is a library
+vendoring a dependency (jackson-core and FastDoubleParser, OpenTelemetry and
+JCTools): it is reported at `possible` with sub-kind `vendored-in-library`,
+so it shows without failing every scan that uses the library. The
+OpenTelemetry Java agent layer 0.23.0 produced four `high` findings on
+ordinary libraries before this change, and three `possible` after it.

@@ -220,6 +220,59 @@ func TestJars(t *testing.T) {
 	if s := summary(got); !strings.HasPrefix(s, "shaded-jar:./:high") || strings.Contains(s, "opaque-binary") {
 		t.Errorf("uber-jar function: %s", s)
 	}
+
+	// Loose classes in a function jar: two roots with no descriptor at all
+	// are flagged, as when log4j-core is shaded in with its META-INF
+	// stripped; one root, or descriptors kept, are not.
+	class := file("\xca\xfe\xba\xbe\x00\x00\x00\x41")
+	pom := file("version=1\n")
+	for _, tt := range []struct {
+		name  string
+		files fstest.MapFS
+		want  string
+	}{
+		{"two roots, no descriptors", fstest.MapFS{"com/example/H.class": class, "org/apache/logging/log4j/core/Logger.class": class}, "shaded-jar:./:high com.example@ org.apache@"},
+		{"own code only", fstest.MapFS{"com/example/H.class": class, "com/example/model/M.class": class}, ""},
+		{"two roots, descriptors kept", fstest.MapFS{
+			"com/example/H.class": class, "org/apache/logging/log4j/core/Logger.class": class,
+			"META-INF/maven/com.example/app/pom.properties":                     pom,
+			"META-INF/maven/org.apache.logging.log4j/log4j-core/pom.properties": pom,
+		}, ""},
+	} {
+		if got := summary(detect(t, tt.files, &archive.Manifest{})); got != tt.want {
+			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
+		}
+	}
+	// Real library shapes in lib/ (OpenTelemetry Java agent layer 0.23.0):
+	// kotlin-stdlib is one project, not one per kotlin.* package; jackson-core
+	// vendors FastDoubleParser under its own internal/shaded package.
+	for _, tt := range []struct {
+		name string
+		m    *archive.Manifest
+		want string
+	}{
+		{"kotlin-stdlib", nested("kotlin/collections/A.class", "kotlin/io/B.class", "kotlin/text/C.class", "kotlin/coroutines/D.class"), ""},
+		{"jackson-core", nested(
+			"META-INF/maven/com.fasterxml.jackson.core/jackson-core/pom.properties",
+			"com/fasterxml/jackson/core/JsonParser.class",
+			"com/fasterxml/jackson/core/internal/shaded/fdp/v2_23_0/FastDoubleParser.class"), "shaded-jar:lib/x.jar:possible com.fasterxml@"},
+		{"merged and relocated", nested(
+			"org/example/app/H.class", "org/example/app/shaded/guava/I.class", "com/other/x/J.class"), "shaded-jar:lib/x.jar:high com.other@ org.example@"},
+	} {
+		if got := summary(detect(t, fstest.MapFS{}, tt.m)); got != tt.want {
+			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
+		}
+	}
+	// A function jar that relocates its dependencies under its own package
+	// (the corpus shade-relocate profile) stays high.
+	if got := summary(detect(t, fstest.MapFS{"org/example/lsca/H.class": class, "org/example/lsca/shaded/guava/I.class": class}, &archive.Manifest{})); got != "shaded-jar:./:high org.example@" {
+		t.Errorf("relocating function jar: %s", got)
+	}
+
+	// The same two roots inside lib/x.jar are left to the cataloger.
+	if got := detect(t, fstest.MapFS{}, nested("com/example/H.class", "org/apache/logging/log4j/core/Logger.class")); len(got) != 0 {
+		t.Errorf("two-root library jar flagged: %s", summary(got))
+	}
 }
 
 func TestBinaries(t *testing.T) {
@@ -317,5 +370,21 @@ func TestExtractionFindings(t *testing.T) {
 func TestPyPINamesLoad(t *testing.T) {
 	if len(pypiNames) < 100 || pypiNames["yaml"] != "PyYAML" || pypiNames["dateutil"] != "python-dateutil" {
 		t.Errorf("name list looks wrong: %d entries", len(pypiNames))
+	}
+}
+
+func TestPackageRoot(t *testing.T) {
+	for in, want := range map[string]string{
+		"com/fasterxml/jackson/core/A.class":  "com.fasterxml",
+		"javax/servlet/http/B.class":          "javax.servlet",
+		"kotlin/collections/C.class":          "kotlin",
+		"software/amazon/awssdk/core/D.class": "software",
+		"okhttp3/internal/E.class":            "okhttp3",
+		"Top.class":                           "",
+		"one/Two.class":                       "",
+	} {
+		if got := packageRoot(in); got != want {
+			t.Errorf("packageRoot(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
