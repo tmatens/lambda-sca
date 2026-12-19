@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/anchore/syft/syft/pkg"
+
 	"github.com/tmatens/lambda-sca/internal/archive"
 	"github.com/tmatens/lambda-sca/internal/catalog"
 	"github.com/tmatens/lambda-sca/internal/fixturegen"
@@ -172,5 +174,21 @@ func TestCatalogLocationsAreUnique(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("the wheel's package was not cataloged")
+	}
+}
+
+func TestNormalizeGoStdlib(t *testing.T) {
+	for _, tt := range []struct {
+		name, version, purl, wantVersion, wantPURL string
+	}{
+		{"stdlib", "go1.26.1-X:nodwarf5", "pkg:golang/stdlib@1.26.1-X%3Anodwarf5", "go1.26.1", "pkg:golang/stdlib@1.26.1"},
+		{"stdlib", "go1.22.5 X:boringcrypto", "pkg:golang/stdlib@1.22.5%20X%3Aboringcrypto", "go1.22.5", "pkg:golang/stdlib@1.22.5"},
+		{"stdlib", "go1.26.1", "pkg:golang/stdlib@1.26.1", "go1.26.1", "pkg:golang/stdlib@1.26.1"},
+		{"golang.org/x/net", "v0.1.0-X:odd", "pkg:golang/golang.org/x/net@v0.1.0-X%3Aodd", "v0.1.0-X:odd", "pkg:golang/golang.org/x/net@v0.1.0-X%3Aodd"},
+	} {
+		got := normalizeGoStdlib(pkg.Package{Name: tt.name, Version: tt.version, PURL: tt.purl, Type: pkg.GoModulePkg})
+		if got.Version != tt.wantVersion || got.PURL != tt.wantPURL {
+			t.Errorf("%s %s: got %s %s, want %s %s", tt.name, tt.version, got.Version, got.PURL, tt.wantVersion, tt.wantPURL)
+		}
 	}
 }

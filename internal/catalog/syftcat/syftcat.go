@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"regexp"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -144,6 +145,7 @@ func (c *Cataloger) config() *syft.CreateSBOMConfig {
 }
 
 func convert(p pkg.Package) catalog.Package {
+	p = normalizeGoStdlib(p)
 	cp := catalog.Package{
 		Name:     p.Name,
 		Version:  p.Version,
@@ -258,4 +260,30 @@ func moduleVersion(mod string) string {
 		}
 	}
 	return "unknown"
+}
+
+// reGoExperiment matches a Go toolchain version built with GOEXPERIMENT
+// set: the toolchain reports "go1.26.1 X:nodwarf5", which Syft records as
+// "go1.26.1-X:nodwarf5". FIPS builds ("X:boringcrypto") and distribution
+// toolchains (Arch sets nodwarf5) produce it.
+var reGoExperiment = regexp.MustCompile(`^(go\d+(?:\.\d+)*)[ -]X:.*$`)
+
+// normalizeGoStdlib drops a GOEXPERIMENT suffix from the Go standard
+// library's version. The suffix does not change which release the standard
+// library is, but no version range parses past it, so every stdlib advisory
+// was missed: a binary from go1.26.1 matched 48, the same binary with
+// X:nodwarf5 matched none.
+func normalizeGoStdlib(p pkg.Package) pkg.Package {
+	if p.Type != pkg.GoModulePkg || p.Name != "stdlib" {
+		return p
+	}
+	m := reGoExperiment.FindStringSubmatch(p.Version)
+	if m == nil {
+		return p
+	}
+	p.Version = m[1]
+	if strings.HasPrefix(p.PURL, "pkg:golang/stdlib@") {
+		p.PURL = "pkg:golang/stdlib@" + strings.TrimPrefix(m[1], "go")
+	}
+	return p
 }
