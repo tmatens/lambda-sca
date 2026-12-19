@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/url"
 	"sort"
 	"strings"
 )
@@ -89,8 +90,14 @@ func level(severity string) string {
 	return "note"
 }
 
+// artifactURI is a relative URI reference, so every segment is
+// percent-encoded: archive paths may hold spaces, "#", "%" or "?".
 func artifactURI(o Origin, path string) string {
-	return o.Name + "/" + strings.TrimPrefix(path, "./")
+	segs := append([]string{o.Name}, strings.Split(strings.TrimPrefix(path, "./"), "/")...)
+	for i, s := range segs {
+		segs[i] = url.PathEscape(s)
+	}
+	return strings.Join(segs, "/")
 }
 
 func fingerprint(parts ...string) string {

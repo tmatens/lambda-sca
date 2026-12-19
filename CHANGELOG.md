@@ -116,6 +116,14 @@ All notable changes are recorded here. The format follows
   means the 120-hour default.
 - `db status` and `db update` ignored extra arguments; they are now usage
   errors.
+- JSON output wrote `null` for an empty `engines`, `origins`, `packages`,
+  `findings` or `blindSpots` array; it now writes `[]`.
+- SARIF `artifactLocation.uri` values were not percent-encoded, so a path
+  with a space, `#`, `%` or `?` was not a valid URI reference.
+- Two layers with the same name (the same file attached twice, two files
+  with one base name, or a layer named like the function archive) were
+  merged in the report and in SARIF fingerprints. This is now a usage error
+  that asks for `--layer NAME=PATH`.
 
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI

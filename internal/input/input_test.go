@@ -55,6 +55,8 @@ func TestLocalSourceErrors(t *testing.T) {
 		{"missing function", LocalSource{Function: filepath.Join(dir, "nope.zip"), Runtime: "x"}, "function archive " + filepath.Join(dir, "nope.zip") + ": file not found"},
 		{"missing layer", LocalSource{Function: fn, Layers: []string{"name=" + filepath.Join(dir, "gone.zip")}, Runtime: "x"}, "layer archive " + filepath.Join(dir, "gone.zip") + ": file not found"},
 		{"directory", LocalSource{Function: dir, Runtime: "x"}, "not a regular file"},
+		{"same layer twice", LocalSource{Function: fn, Layers: []string{fn2(t, dir), fn2(t, dir)}, Runtime: "x"}, `same name, "layer.zip", as layer`},
+		{"layer named like the function", LocalSource{Function: fn, Layers: []string{"function.zip=" + fn2(t, dir)}, Runtime: "x"}, "as the function archive"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -64,4 +66,14 @@ func TestLocalSourceErrors(t *testing.T) {
 			}
 		})
 	}
+}
+
+// fn2 returns a layer archive path.
+func fn2(t *testing.T, dir string) string {
+	t.Helper()
+	p := filepath.Join(dir, "layer.zip")
+	if _, err := os.Stat(p); err != nil {
+		return touch(t, dir, "layer.zip")
+	}
+	return p
 }
