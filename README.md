@@ -22,8 +22,22 @@ only `lambda-sca db update` does.
 
 ## Install
 
-There is no release yet. Build from source with the Go version in `go.mod`
-or newer:
+Download the binary for your platform from the
+[latest release](https://github.com/tmatens/lambda-sca/releases/latest),
+along with `SHA256SUMS`. Releases ship static binaries for Linux and macOS on
+amd64 and arm64:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify lambda-sca_<version>_linux_amd64 --repo tmatens/lambda-sca
+install -m 0755 lambda-sca_<version>_linux_amd64 ~/.local/bin/lambda-sca
+```
+
+Every binary carries build provenance and an SBOM, and builds are
+reproducible; [verifying-releases.md](docs/verifying-releases.md) covers
+offline verification and rebuilding from the tag.
+
+To build from source instead, use the Go version in `go.mod` or newer:
 
 ```sh
 git clone https://github.com/tmatens/lambda-sca
@@ -31,7 +45,7 @@ cd lambda-sca
 CGO_ENABLED=0 go build -trimpath -o lambda-sca ./cmd/lambda-sca
 ```
 
-`CGO_ENABLED=0` gives the single static binary releases will ship
+`CGO_ENABLED=0` gives the same single static binary the releases ship
 (ADR-0002); without it Go links against the system C library on Linux.
 
 ## Quick start
@@ -355,7 +369,9 @@ reported in the output and can be raised by flag.
 
 ## Status
 
-Pre-release. The design is in [PLAN.md](PLAN.md); decisions are in
+0.x. Until 1.0, a minor release may change flags, exit codes or the report
+formats; [CHANGELOG.md](CHANGELOG.md) lists every such change. The design is
+in [PLAN.md](PLAN.md); decisions are in
 [docs/adr](docs/adr). Releases are signed and can be verified offline:
 [docs/verifying-releases.md](docs/verifying-releases.md).
 
