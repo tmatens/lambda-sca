@@ -210,6 +210,9 @@ func resolveGroup(rt runtime.Runtime, copies []Copy, idx []int, res []Resolution
 		return
 	}
 	reason := "no documented rule decides which copy loads"
+	if rt.Family == runtime.Ruby {
+		reason = "RubyGems chooses among installed copies by version and platform, from any GEM_PATH directory, unless Bundler or a gem call pins one; no documented rule decides which copy loads"
+	}
 	if collision {
 		reason = "two layers install this package into the same directory; the documentation does not say which layer's files survive"
 	}
@@ -286,9 +289,10 @@ func firstOverAll(rt runtime.Runtime, copies []Copy, i int, idx []int) (string, 
 	return cite, true
 }
 
-// mergeCollisions returns the layer copies that share a root with another
-// layer copy: those are the copies whose files the merged /opt tree may mix.
-// A function copy, or a layer copy alone under its root, is never one.
+// mergeCollisions returns the layer copies that share a root with a copy in
+// another layer: those are the copies whose files the merged /opt tree may
+// mix. A function copy, a layer copy alone under its root, and copies that
+// one layer holds side by side (a gem built for two platforms) are not.
 func mergeCollisions(copies []Copy, idx []int) map[int]bool {
 	byRoot := map[string][]int{}
 	for _, i := range idx {
@@ -300,7 +304,11 @@ func mergeCollisions(copies []Copy, idx []int) map[int]bool {
 	}
 	out := map[int]bool{}
 	for _, same := range byRoot {
-		if len(same) > 1 {
+		layers := map[int]bool{}
+		for _, i := range same {
+			layers[copies[i].Origin.Layer] = true
+		}
+		if len(layers) > 1 {
 			for _, i := range same {
 				out[i] = true
 			}
@@ -349,6 +357,9 @@ func place(rt runtime.Runtime, o scan.Origin, p catalog.Package) (root, nested s
 // extensionKind is the root kind of /opt/extensions.
 const extensionKind = "extension"
 
+// rubyGemsKind is the root kind of a RubyGems directory on GEM_PATH.
+const rubyGemsKind = "ruby-gems"
+
 func rootByID(rt runtime.Runtime, id string) (runtime.Root, bool) {
 	for _, r := range rt.Roots() {
 		if r.ID == id {
@@ -378,6 +389,12 @@ func under(fam runtime.Family, r runtime.Root, loc string) (bool, int) {
 		// package.json in <root>/<name>/ or <root>/@scope/<name>/, possibly
 		// nested deeper under further node_modules.
 		return strings.HasPrefix(loc, r.Path+"/"), len(r.Path)
+	case runtime.Ruby:
+		// The gemspec RubyGems writes on install, in <root>/specifications/
+		// (default gems in specifications/default/).
+		if r.Kind == rubyGemsKind {
+			return dir == r.Path+"/specifications" || dir == r.Path+"/specifications/default", len(r.Path)
+		}
 	case runtime.Java:
 		switch r.Kind {
 		case "java-lib":

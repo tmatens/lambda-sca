@@ -6,7 +6,21 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Layer resolution for Ruby (ADR-0008). A gem installed once in the
+  function's `vendor/bundle/ruby/X.Y.0` or a layer's `ruby/gems/X.Y.0`
+  is `loaded`. Several copies of one gem are `ambiguous`, because RubyGems
+  picks among them by version. Gems installed for another Ruby version are
+  `ambiguous`. Before, every gem was `not-modelled`.
+
 ### Fixed
+
+- The gemspec inside an installed gem's own directory is no longer reported
+  as a second copy of the gem. When its version is computed in code, it
+  appeared as a package with version `UNKNOWN`.
+- Two copies of a package in one layer's directory, such as a gem built for
+  two platforms, were labelled a merge collision between two layers.
 
 - Installed Ruby gems are reported with `installed` evidence instead of
   `declared`: a gemspec under a `specifications/` directory is the record

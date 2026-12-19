@@ -98,7 +98,7 @@ func TestInventorizeErrors(t *testing.T) {
 	for i := range layers {
 		layers[i] = fn
 	}
-	inv, err := Inventorize(context.Background(), input.ArtifactSet{Function: fn, Layers: layers, Runtime: "ruby3.4"}, archive.DefaultLimits(), fakeCataloger{})
+	inv, err := Inventorize(context.Background(), input.ArtifactSet{Function: fn, Layers: layers, Runtime: "dotnet10"}, archive.DefaultLimits(), fakeCataloger{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -109,3 +109,34 @@ function may unpack it at run time, and it no longer stops an installed copy
 from being `loaded`. Zip-based archives (jars, wheels, eggs) are placed by
 where the archive sits, as before.
 
+## Amendment, 2026-12-19: Ruby
+
+Ruby is modelled, with two roots and no ordering rule
+(docs/research/2026-12-19-ruby-gem-paths.md):
+
+- `function`: `vendor/bundle/ruby/X.Y.0`, where Bundler installs gems
+  (`ruby-package`), and the first `GEM_PATH` entry in the documented sample
+  value (`lambda-envvars-gem-path`);
+- `layer-gems`: `ruby/gems/X.Y.0` in each layer (`ruby-layers`).
+
+`X.Y.0` is the runtime's Ruby API version, the name RubyGems gives a gem
+directory. A gem is placed by the gemspec RubyGems writes into the root's
+`specifications/` directory when it installs the gem. A gem source tree, a
+`Gemfile.lock` entry, or a gem directory built for another Ruby version is
+on no search path and is `ambiguous`. That last case is common: the
+OpenTelemetry Ruby layer carries trees for 3.3, 3.4 and 4.0.
+`ruby/lib`, which is on `RUBYLIB`, holds plain Ruby files, not installed
+gems, so no package is placed there.
+
+There is no ordering rule, so a gem with more than one copy on a search
+path is `ambiguous`, as Java's layer copies are. `GEM_PATH` order is
+documented only as a sample value, and it would decide only between copies
+of one version and platform. RubyGems activates the newest installed version
+that satisfies the requirement, from whichever `GEM_PATH` directory holds
+it, unless Bundler or an explicit `gem` call pins one. A rule that the
+function's copy wins would label a layer's newer copy `shadowed` while it
+is the one loaded.
+
+Merge collisions now need copies in two different layers. Two copies one
+layer holds side by side, such as a gem built for x86_64 and for aarch64,
+are not a collision. They are `ambiguous` because no rule orders them.

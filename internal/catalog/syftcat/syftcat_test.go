@@ -62,6 +62,9 @@ func TestCatalog(t *testing.T) {
 		fixturegen.File("vendor/bundle/ruby/3.3.0/specifications/lsca-fixture-gem-1.2.0.gemspec",
 			"Gem::Specification.new do |s|\n  s.name = \"lsca-fixture-gem\"\n  s.version = \"1.2.0\"\nend\n"),
 		fixturegen.File("Gemfile.lock", "GEM\n  remote: https://rubygems.org/\n  specs:\n    lsca-fixture-gem (1.2.0)\n    only-declared-gem (0.9.0)\n\nPLATFORMS\n  ruby\n\nDEPENDENCIES\n  lsca-fixture-gem\n  only-declared-gem\n"),
+		// The installed gem's own gemspec, with a version computed in code.
+		fixturegen.File("vendor/bundle/ruby/3.3.0/gems/lsca-fixture-gem-1.2.0/lsca-fixture-gem.gemspec",
+			"Gem::Specification.new do |s|\n  s.name = \"lsca-fixture-gem\"\n  s.version = LscaFixture::VERSION\nend\n"),
 		// A gem's own source tree declares it; it is not installed.
 		fixturegen.File("vendored/src-gem/src-gem.gemspec",
 			"Gem::Specification.new do |s|\n  s.name = \"src-gem\"\n  s.version = \"0.3.0\"\nend\n"),

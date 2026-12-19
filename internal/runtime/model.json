@@ -76,6 +76,20 @@
       "source": "docs/research/2026-12-17-lambda-layers-and-anchore-docs.md",
       "says": "Deprecated runtimes table.",
       "verbatim": false
+    },
+    "ruby-layers": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/ruby-layers.md",
+      "copied": "2026-12-19",
+      "source": "docs/research/2026-12-19-ruby-gem-paths.md",
+      "says": "Layer .zip directory structures: ruby/gems/x.x.x, where x.x.x is the Ruby version, for example 3.4.0; and ruby/lib.",
+      "verbatim": false
+    },
+    "lambda-envvars-gem-path": {
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.md",
+      "copied": "2026-12-19",
+      "source": "docs/research/2026-12-19-ruby-gem-paths.md",
+      "says": "GEM_PATH, the Ruby library path, is $LAMBDA_TASK_ROOT/vendor/bundle/ruby/3.3.0:/opt/ruby/gems/3.3.0 (a sample value for the latest runtimes).",
+      "verbatim": false
     }
   },
   "families": {
@@ -224,6 +238,36 @@
           "cite": "java-package"
         }
       ]
+    },
+    "ruby": {
+      "roots": [
+        {
+          "id": "function",
+          "origin": "function",
+          "path": "vendor/bundle/ruby/{version}.0",
+          "kind": "ruby-gems",
+          "confidence": "documented",
+          "cite": "lambda-envvars-gem-path",
+          "note": "The gem directory is named for the Ruby API version, X.Y.0."
+        },
+        {
+          "id": "layer-gems",
+          "origin": "layer",
+          "path": "ruby/gems/{version}.0",
+          "kind": "ruby-gems",
+          "confidence": "documented",
+          "cite": "ruby-layers"
+        },
+        {
+          "id": "layer-extensions",
+          "origin": "layer",
+          "path": "extensions",
+          "kind": "extension",
+          "confidence": "documented",
+          "cite": "lambda-extensions"
+        }
+      ],
+      "rules": []
     }
   },
   "runtimes": [

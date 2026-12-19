@@ -22,7 +22,7 @@ var modelJSON []byte
 // Family is a runtime language family.
 type Family string
 
-// Families. Only Python, Node.js and Java are modelled in MVP1.
+// Families. Python, Node.js, Java and Ruby are modelled.
 const (
 	Python   Family = "python"
 	NodeJS   Family = "nodejs"
