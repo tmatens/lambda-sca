@@ -50,6 +50,34 @@ func TestCatalogSkipsWindowsExecutables(t *testing.T) {
 	}
 }
 
+// TestCatalogSkipsGitHubActions checks that GitHub Actions named in a
+// workflow a package ships are not reported: the OpenTelemetry Ruby layer's
+// cached gems carry .github/workflows files, and Lambda runs none of them.
+func TestCatalogSkipsGitHubActions(t *testing.T) {
+	nettest.Deny(t)
+	dir := t.TempDir()
+	files := map[string]string{
+		"ruby/gems/3.3.0/gems/x-1.0.0/.github/workflows/ci.yml": "on: push\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: step-security/harden-runner@v2.10.1\n      - uses: actions/checkout@v4.1.0\n",
+		"ruby/gems/3.3.0/gems/x-1.0.0/action.yml":               "runs:\n  using: composite\n  steps:\n    - uses: actions/setup-ruby@v1.0.0\n",
+	}
+	for name, body := range files {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pkgs, err := New(archive.DefaultLimits()).Catalog(context.Background(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range pkgs {
+		t.Errorf("unexpected package %s %s@%s at %v", p.Type, p.Name, p.Version, p.Locations)
+	}
+}
+
 func TestCatalog(t *testing.T) {
 	nettest.Deny(t)
 	inner := jar(pom("org.example.inner", "inner-lib", "2.0.0"), fixturegen.File("org/example/inner/I.class", "x"))

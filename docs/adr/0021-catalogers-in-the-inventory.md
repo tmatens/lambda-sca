@@ -44,3 +44,14 @@ catalogers. A test with a minimal native PE fixture keeps it out.
   Lambda (it should not: nothing can execute it), it would need a blind-spot
   kind rather than a package.
 - Any further cataloger removed from the selection is recorded here.
+
+## Amendment, 2026-12-19: GitHub Actions
+
+Syft's `github-actions-usage-cataloger` and
+`github-action-workflow-usage-cataloger` (tag `github-actions`) report the
+actions a workflow or action file names. Old releases of the OpenTelemetry
+Ruby layer keep each gem's `.gem` archive in `cache/`, and some of those
+archives ship `.github/workflows` files, so `step-security/harden-runner`
+appeared as a package of a Lambda layer, with nine advisories. Lambda never
+runs a workflow. Both catalogers are removed by their tag, and a test keeps
+them out.

@@ -59,6 +59,11 @@ var installedOnlyInImages = []string{
 // peCataloger is Syft's cataloger for native Windows PE files (ADR-0021).
 const peCataloger = "pe-binary-package-cataloger"
 
+// githubActionsTag selects Syft's catalogers of GitHub Actions referenced
+// in workflow and action files (ADR-0021). Lambda never runs a workflow;
+// they reach an artifact only as files a package happens to ship.
+const githubActionsTag = "github-actions"
+
 // Cataloger runs Syft over an extracted origin.
 type Cataloger struct {
 	limits archive.Limits
@@ -154,10 +159,12 @@ func (c *Cataloger) config() *syft.CreateSBOMConfig {
 		// loaded; the PE cataloger only turns files such as setuptools'
 		// cli.exe launchers into nameless, versionless packages. .NET
 		// assemblies are PE files too, but the dotnet catalogers read them.
+		// GitHub Actions named in workflow files a package ships are not
+		// code Lambda runs either.
 		WithCatalogerSelection(cataloging.NewSelectionRequest().
 			WithDefaults("directory").
 			WithAdditions(installedOnlyInImages...).
-			WithRemovals("os", peCataloger)).
+			WithRemovals("os", peCataloger, githubActionsTag)).
 		WithPackagesConfig(pc).
 		WithArchiveConfig(cataloging.ArchiveSearchConfig{
 			IncludeIndexedArchives:   true,
