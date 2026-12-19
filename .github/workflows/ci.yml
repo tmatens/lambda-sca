@@ -17,6 +17,12 @@ concurrency:
 permissions:
   contents: read
 
+# Steps pipe into tee; GitHub's "bash" shell sets -o pipefail, so a failing
+# command before the pipe fails the step. The default shell does not.
+defaults:
+  run:
+    shell: bash
+
 # Go build cache: each job restores and saves its own, keyed by job (and
 # build target), because setup-go's built-in cache uses one key for every job
 # and the first job to finish, the smallest build, wins the save: the test job
@@ -256,10 +262,12 @@ jobs:
           bot='^[0-9]+\+(renovate|dependabot|github-actions)\[bot\]@users\.noreply\.github\.com$'
           bad=0
           while IFS=$'\t' read -r sha name email; do
-            if printf '%s' "$email" | grep -qiE "$bot"; then
+            # Here-strings, not pipes: under pipefail, grep -q exiting at the
+            # first match can fail the writer with SIGPIPE.
+            if grep -qiE "$bot" <<<"$email"; then
               continue
             fi
-            if ! git log -1 --format='%B' "$sha" | grep -qiF "Signed-off-by: ${name} <${email}>"; then
+            if ! grep -qiF "Signed-off-by: ${name} <${email}>" <<<"$(git log -1 --format='%B' "$sha")"; then
               echo "::error::${sha} $(git log -1 --format='%s' "$sha"): no 'Signed-off-by: ${name} <${email}>'"
               bad=1
             fi

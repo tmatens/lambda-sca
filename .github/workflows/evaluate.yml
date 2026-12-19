@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+# Steps pipe into tee; GitHub's "bash" shell sets -o pipefail, so a failing
+# command before the pipe fails the step. The default shell does not.
+defaults:
+  run:
+    shell: bash
+
 env:
   # renovate: datasource=go depName=github.com/anchore/grype
   GRYPE_VERSION: v0.124.0
@@ -47,7 +53,8 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/lambda-sca" ./cmd/lambda-sca
           GOBIN="$RUNNER_TEMP" go install "github.com/anchore/grype/cmd/grype@${GRYPE_VERSION}"
           "$RUNNER_TEMP/lambda-sca" version
-          "$RUNNER_TEMP/grype" version | head -3
+          "$RUNNER_TEMP/grype" version >"$RUNNER_TEMP/grype-version.txt"
+          head -3 "$RUNNER_TEMP/grype-version.txt"
       - name: build corpus
         run: |
           (cd eval/corpus/tools && npm ci --no-audit --no-fund)
@@ -71,12 +78,14 @@ jobs:
           for c in clean-python-function bundled-esbuild-cjs-min; do
             echo "== $c (table)"; "$RUNNER_TEMP/lambda-sca" scan --function "$RUNNER_TEMP/corpus/$c/artifact.zip" \
               --runtime "$(case $c in *python*) echo python3.12;; *) echo nodejs22.x;; esac)" \
-              --db-dir "$RUNNER_TEMP/db" --fail-on none --allow-incomplete | head -40
+              --db-dir "$RUNNER_TEMP/db" --fail-on none --allow-incomplete >"$RUNNER_TEMP/table.txt"
+            head -40 "$RUNNER_TEMP/table.txt"
           done
           c=bundled-esbuild-cjs-min
           echo "== $c with --lockfile (table)"
           "$RUNNER_TEMP/lambda-sca" scan --function "$RUNNER_TEMP/corpus/$c/artifact.zip" --runtime nodejs22.x \
-            --lockfile "$RUNNER_TEMP/corpus/$c/package-lock.json" --db-dir "$RUNNER_TEMP/db" --fail-on none | head -40
+            --lockfile "$RUNNER_TEMP/corpus/$c/package-lock.json" --db-dir "$RUNNER_TEMP/db" --fail-on none >"$RUNNER_TEMP/table.txt"
+          head -40 "$RUNNER_TEMP/table.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
