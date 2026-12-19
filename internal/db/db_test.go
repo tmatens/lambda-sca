@@ -2,11 +2,14 @@ package db
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/tmatens/lambda-sca/internal/dbtest"
+	"github.com/tmatens/lambda-sca/internal/errs"
 	"github.com/tmatens/lambda-sca/internal/nettest"
 )
 
@@ -77,7 +80,38 @@ func TestDirFlagQuotes(t *testing.T) {
 func TestImportRefusesURLs(t *testing.T) {
 	nettest.Deny(t)
 	err := Config{Root: t.TempDir()}.Import("https://example.com/db.tar.zst")
-	if err == nil || !strings.Contains(err.Error(), "not a URL") {
+	if !errors.Is(err, errs.ErrUsage) || !strings.Contains(err.Error(), "not a URL") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestImportRejectsWhatIsNotADatabase(t *testing.T) {
+	nettest.Deny(t)
+	dir := t.TempDir()
+	write := func(name string, body []byte) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	for _, tt := range []struct {
+		name, path, want string
+	}{
+		{"missing", filepath.Join(dir, "nope.tar.zst"), "file not found"},
+		{"directory", dir, "not a regular file"},
+		{"not an archive", write("junk.tar.gz", []byte("junk\n")), "not a Grype database archive"},
+		{"corrupt archive", write("bad.tar.zst", []byte("\x28\xb5\x2f\xfdjunk")), "could not be read as a Grype database"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			root := filepath.Join(t.TempDir(), "db")
+			err := Config{Root: root}.Import(tt.path)
+			if !errors.Is(err, errs.ErrInput) || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("err = %v, want ErrInput containing %q", err, tt.want)
+			}
+			if left, _ := filepath.Glob(filepath.Join(root, "tmp-v6-import*")); len(left) > 0 {
+				t.Errorf("staging directories left behind: %v", left)
+			}
+		})
 	}
 }

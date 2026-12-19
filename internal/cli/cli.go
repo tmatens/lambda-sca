@@ -177,7 +177,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, be Ba
 	fs.Var(&layers, "layer", "layer archive, repeatable, in attach order; NAME=PATH sets a display name")
 	fs.StringVar(&req.Runtime, "runtime", "", "Lambda runtime identifier, for example python3.12 (see 'lambda-sca runtimes')")
 	fs.StringVar(&req.DBDir, "db-dir", "", "vulnerability database directory (default: the user cache directory)")
-	fs.DurationVar(&req.MaxDBAge, "max-db-age", 0, "refuse a database older than this (default 120h; negative disables)")
+	fs.DurationVar(&req.MaxDBAge, "max-db-age", 0, "refuse a database older than this (0 means 120h; negative disables the check)")
 	fs.Var(&vexFiles, "vex", "OpenVEX document to apply, repeatable")
 	fs.Var(&lockfiles, "lockfile", "lockfile the function's bundled JavaScript was built from (package-lock.json, yarn.lock, pnpm-lock.yaml, ...), repeatable")
 	fs.Var(&accept, "accept-blind-spot", "reviewed blind spot that should not make the scan incomplete, as PATH or ORIGIN:PATH (ORIGIN is 'function' or a layer name; PATH is a glob where * does not cross /), repeatable")
@@ -297,6 +297,8 @@ func errorCode(err error) int {
 		return ExitDatabase
 	case errors.Is(err, errs.ErrInput):
 		return ExitInputRejected
+	case errors.Is(err, errs.ErrUsage):
+		return ExitUsage
 	}
 	return ExitInternal
 }
@@ -310,7 +312,8 @@ Subcommands:
 
 Flags:
   --db-dir DIR       database directory (default: the user cache directory)
-  --max-db-age DUR   age above which status reports the database stale (default 120h)
+  --max-db-age DUR   age above which status reports the database stale
+                     (0 means 120h; negative disables the check)
 `
 
 func runDB(args []string, stdout, stderr io.Writer, be Backend) int {
@@ -326,11 +329,16 @@ func runDB(args []string, stdout, stderr io.Writer, be Backend) int {
 	fs := flag.NewFlagSet("db "+args[0], flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	dir := fs.String("db-dir", "", "vulnerability database directory (default: the user cache directory)")
-	maxAge := fs.Duration("max-db-age", 0, "age above which status reports the database stale (default 120h)")
-	if err := fs.Parse(args[1:]); err != nil {
+	maxAge := fs.Duration("max-db-age", 0, "age above which status reports the database stale (0 means 120h; negative disables the check)")
+	pos, err := parseInterspersed(fs, args[1:])
+	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return ExitOK
 		}
+		return ExitUsage
+	}
+	if len(pos) > 0 && args[0] != "import" {
+		fmt.Fprintf(stderr, "lambda-sca db %s: unexpected argument %q\n", args[0], pos[0])
 		return ExitUsage
 	}
 	switch args[0] {
@@ -345,6 +353,9 @@ func runDB(args []string, stdout, stderr io.Writer, be Backend) int {
 			return ExitDatabase
 		}
 		state := "fresh"
+		if st.MaxAge < 0 {
+			state = "not checked (--max-db-age is negative)"
+		}
 		if st.Stale {
 			state = fmt.Sprintf("stale (older than %s)", st.MaxAge)
 		}
@@ -367,12 +378,15 @@ func runDB(args []string, stdout, stderr io.Writer, be Backend) int {
 		}
 		return ExitOK
 	case "import":
-		if fs.NArg() != 1 {
+		if len(pos) != 1 {
 			fmt.Fprintln(stderr, "Usage: lambda-sca db import <file> [--db-dir DIR]")
 			return ExitUsage
 		}
-		if err := be.DBImport(*dir, fs.Arg(0)); err != nil {
+		if err := be.DBImport(*dir, pos[0]); err != nil {
 			fmt.Fprintf(stderr, "lambda-sca: %v\n", err)
+			if code := errorCode(err); code != ExitInternal {
+				return code
+			}
 			return ExitDatabase
 		}
 		fmt.Fprintln(stdout, "Database imported.")
@@ -380,6 +394,23 @@ func runDB(args []string, stdout, stderr io.Writer, be Backend) int {
 	}
 	fmt.Fprintf(stderr, "lambda-sca db: unknown subcommand %q\n\n%s", args[0], dbUsage)
 	return ExitUsage
+}
+
+// parseInterspersed parses flags that may come before or after positional
+// arguments, as in "db import FILE --db-dir DIR", and returns the
+// positional ones. The flag package alone stops at the first positional.
+func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var pos []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		if fs.NArg() == 0 {
+			return pos, nil
+		}
+		pos = append(pos, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
 }
 
 // printRuntimes lists every runtime identifier with whether lambda-sca

@@ -105,6 +105,18 @@ All notable changes are recorded here. The format follows
   installed it into the same directory, including the function's copy and
   layer copies under other directories. It is now set only on the layer
   copies that collide.
+- `db import` problems:
+  - it exited 5 for every failure; a URL now exits 2, and a missing,
+    unreadable, wrong-format or corrupt file exits 4 with a message that
+    says which;
+  - it accepted `--db-dir` only before the file;
+  - it left a `tmp-v6-import*` directory behind after a failed import.
+- `db status` with a negative `--max-db-age` reported the database as
+  `fresh`; it now says the age is not checked. The help now says that 0
+  means the 120-hour default.
+- `db status` and `db update` ignored extra arguments; they are now usage
+  errors.
+
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
   validates a golden SARIF file for an empty scan.

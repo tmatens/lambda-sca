@@ -21,6 +21,8 @@ type fakeBackend struct {
 	err    error
 	got    ScanRequest
 	status DBStatus
+	dbErr  error  // returned by DBImport
+	dbPath string // the path DBImport was given
 }
 
 func (f *fakeBackend) Scan(_ context.Context, req ScanRequest) (*report.Report, error) {
@@ -30,10 +32,8 @@ func (f *fakeBackend) Scan(_ context.Context, req ScanRequest) (*report.Report, 
 func (f *fakeBackend) DBStatus(string, time.Duration) (DBStatus, error) { return f.status, nil }
 func (f *fakeBackend) DBUpdate(string) (bool, error)                    { return true, nil }
 func (f *fakeBackend) DBImport(_, path string) error {
-	if strings.Contains(path, "://") {
-		return fmt.Errorf("db import takes a local file, not a URL")
-	}
-	return nil
+	f.dbPath = path
+	return f.dbErr
 }
 
 func run(be Backend, args ...string) (int, string, string) {
@@ -157,8 +157,29 @@ func TestDB(t *testing.T) {
 	if code, _, _ := run(&fakeBackend{}, "db", "import"); code != ExitUsage {
 		t.Errorf("import without file: %d", code)
 	}
-	if code, _, stderr := run(&fakeBackend{}, "db", "import", "https://x/db"); code != ExitDatabase || !strings.Contains(stderr, "not a URL") {
-		t.Errorf("import URL: %d %q", code, stderr)
+	notChecked := &fakeBackend{status: DBStatus{Path: "/db", Installed: true, Built: built, MaxAge: -time.Hour}}
+	if code, out, _ := run(notChecked, "db", "status", "--max-db-age", "-1h"); code != ExitOK || !strings.Contains(out, "not checked") {
+		t.Errorf("negative max age: %d %q", code, out)
+	}
+	if code, _, stderr := run(fresh, "db", "status", "extra"); code != ExitUsage || !strings.Contains(stderr, `unexpected argument "extra"`) {
+		t.Errorf("status with an argument: %d %q", code, stderr)
+	}
+	// Flags may follow the file.
+	f := &fakeBackend{}
+	if code, _, stderr := run(f, "db", "import", "db.tar.zst", "--db-dir", "/d"); code != ExitOK || f.dbPath != "db.tar.zst" {
+		t.Errorf("import FILE --db-dir: %d %q, path %q", code, stderr, f.dbPath)
+	}
+	for _, tt := range []struct {
+		err  error
+		want int
+	}{
+		{fmt.Errorf("%w: a URL", errs.ErrUsage), ExitUsage},
+		{fmt.Errorf("%w: not a database", errs.ErrInput), ExitInputRejected},
+		{errors.New("installing the database: disk full"), ExitDatabase},
+	} {
+		if code, _, _ := run(&fakeBackend{dbErr: tt.err}, "db", "import", "f"); code != tt.want {
+			t.Errorf("import error %q: exit %d, want %d", tt.err, code, tt.want)
+		}
 	}
 }
 

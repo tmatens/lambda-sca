@@ -8,12 +8,17 @@
 package db
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/anchore/clio"
@@ -189,18 +194,74 @@ var reURL = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*://`)
 // network.
 func (c Config) Import(path string) error {
 	if reURL.MatchString(path) {
-		return fmt.Errorf("db import takes a local file, not a URL; use 'lambda-sca db update' to download")
+		return fmt.Errorf("%w: db import takes a local file, not a URL; use 'lambda-sca db update' to download", errs.ErrUsage)
 	}
 	st, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%w: %s: file not found", errs.ErrInput, path)
+	}
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %w", errs.ErrInput, err)
 	}
 	if !st.Mode().IsRegular() {
-		return fmt.Errorf("%s is not a regular file", path)
+		return fmt.Errorf("%w: %s is not a regular file", errs.ErrInput, path)
+	}
+	if err := checkImportFormat(path); err != nil {
+		return err
 	}
 	cur, err := c.curator(false)
 	if err != nil {
 		return err
 	}
-	return cur.Import(path)
+	// Grype stages the import in a tmp-v6-import* directory under the root
+	// and leaves it behind when the import fails.
+	before := importDirs(c.Root)
+	if err := cur.Import(path); err != nil {
+		for _, d := range importDirs(c.Root) {
+			if !slices.Contains(before, d) {
+				_ = os.RemoveAll(d)
+			}
+		}
+		// A failure to write the database directory is the installation's
+		// problem; anything else means the file did not hold a database.
+		if errors.Is(err, fs.ErrPermission) || errors.Is(err, syscall.ENOSPC) || errors.Is(err, syscall.EROFS) {
+			return fmt.Errorf("installing the database into %s: %w", c.Root, err)
+		}
+		return fmt.Errorf("%w: %s could not be read as a Grype database (%w); download it again", errs.ErrInput, path, err)
+	}
+	return nil
+}
+
+// importDirs lists Grype's import staging directories under root.
+func importDirs(root string) []string {
+	m, _ := filepath.Glob(filepath.Join(root, "tmp-v6-import*"))
+	return m
+}
+
+// importMagic are the leading bytes of the files db import accepts: the
+// compressed tar archives Grype publishes and a bare vulnerability.db.
+var importMagic = [][]byte{
+	{0x1f, 0x8b},                     // gzip
+	{0x28, 0xb5, 0x2f, 0xfd},         // zstd
+	{0xfd, '7', 'z', 'X', 'Z', 0x00}, // xz
+	[]byte("SQLite format 3\x00"),    // vulnerability.db
+}
+
+// checkImportFormat refuses a file that cannot be a database before Grype
+// sees it, because Grype's own error for one ("matching zip: unexpected
+// EOF") does not say what was wrong.
+func checkImportFormat(path string) error {
+	f, err := os.Open(path) // #nosec G304 -- the file the user named, opened read-only.
+	if err != nil {
+		return fmt.Errorf("%w: %w", errs.ErrInput, err)
+	}
+	defer func() { _ = f.Close() }()
+	head := make([]byte, 16)
+	n, _ := io.ReadFull(f, head)
+	for _, m := range importMagic {
+		if bytes.HasPrefix(head[:n], m) {
+			return nil
+		}
+	}
+	return fmt.Errorf("%w: %s is not a Grype database archive (.tar.zst, .tar.gz or .tar.xz) or a vulnerability.db file", errs.ErrInput, path)
 }

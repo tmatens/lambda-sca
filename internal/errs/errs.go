@@ -13,4 +13,7 @@ var (
 	// ErrInput means the inputs named on the command line are unusable: a
 	// missing file, an unknown runtime.
 	ErrInput = errors.New("invalid input")
+	// ErrUsage means the command line asks for something the command does
+	// not do, such as a URL where a local file is required.
+	ErrUsage = errors.New("usage error")
 )
