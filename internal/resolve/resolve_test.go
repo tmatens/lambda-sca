@@ -151,6 +151,17 @@ func TestResolve(t *testing.T) {
 			want: "f0:minimist@1.2.8=loaded f0:other@1.0.0=loaded l0:minimist@1.2.0=shadowed>1.2.8",
 		},
 		{
+			name:    "python merge collision marks only the colliding layer copies",
+			runtime: "python3.12",
+			pkgs: []pkg{
+				{0, "python", "requests", "2.19.0", "requests-2.19.0.dist-info/METADATA"},
+				{1, "python", "requests", "2.31.0", "python/requests-2.31.0.dist-info/METADATA"},
+				{2, "python", "requests", "2.25.0", "python/lib/python3.12/site-packages/requests-2.25.0.dist-info/METADATA"},
+				{3, "python", "requests", "2.28.0", "python/requests-2.28.0.dist-info/METADATA"},
+			},
+			want: "f0:requests@2.19.0=loaded l0:requests@2.31.0=shadowed>2.19.0!collision l1:requests@2.25.0=shadowed>2.19.0 l2:requests@2.28.0=shadowed>2.19.0!collision",
+		},
+		{
 			name:    "python layer directories are not ordered",
 			runtime: "python3.12",
 			pkgs: []pkg{

@@ -90,6 +90,10 @@ All notable changes are recorded here. The format follows
   default. The second file is now a `name-collision` blind spot and the scan
   exits 3; Lambda's file system holds both, so the scan says one was not
   seen.
+- `mergeCollision` was set on every copy of a package when two layers
+  installed it into the same directory, including the function's copy and
+  layer copies under other directories. It is now set only on the layer
+  copies that collide.
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
   validates a golden SARIF file for an empty scan.
