@@ -42,12 +42,17 @@ Verification checks that the binary was built by
 
 ## Rebuilding
 
+Build with exactly the Go version on the `go` line of `go.mod`. Any other
+version, newer included, produces a different binary. `GOTOOLCHAIN` makes
+the `go` command fetch and use that version:
+
 ```sh
 git checkout v<version>
+export GOTOOLCHAIN=go$(awk '$1 == "go" {print $2}' go.mod)
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=true \
   -ldflags "-s -w -buildid= -X github.com/tmatens/lambda-sca/internal/cli.Version=v<version>" \
   -o lambda-sca ./cmd/lambda-sca
 sha256sum lambda-sca
 ```
 
-Use the Go version in `go.mod`.
+The checksum matches the release binary's line in `SHA256SUMS`.
