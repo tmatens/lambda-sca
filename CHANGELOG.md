@@ -50,6 +50,21 @@ All notable changes are recorded here. The format follows
   package that depends on it loads the layer's copy. It is now `ambiguous`
   unless no other package in the layers could require it.
 
+- Native extensions of Ruby gems that were identified, such as
+  `protobuf_c.so` in google-protobuf and `bigdecimal.so` in bigdecimal, were
+  reported as `opaque-binary` blind spots, so every Ruby layer with a native
+  gem made the scan incomplete. The gem cataloger records only a gem's
+  specification; files in that gem's `gems/` and `extensions/` directories
+  are now owned by it (ADR-0009). The OpenTelemetry Ruby layer had such
+  libraries.
+- Python packages installed with legacy `.egg-info` metadata were reported as
+  `stripped-python` blind spots, made the scan incomplete, and had every
+  finding reported twice (installed and inferred). `installed-files.txt`
+  was read against the wrong directory, a Python tag in the name
+  (`PyYAML-5.3-py3.12.egg-info`) was taken as part of the name,
+  `top_level.txt` was not used, and the single-file distutils form was not
+  recognised.
+
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI
   validates a golden SARIF file for an empty scan.

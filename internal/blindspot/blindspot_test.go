@@ -145,6 +145,26 @@ func TestPython(t *testing.T) {
 			"python/opentelemetry_api-1.30.0.dist-info/METADATA":            file("Name: opentelemetry-api\n"),
 			"python/opentelemetry/trace/__init__.pyc":                       file("x"),
 		}, ""},
+		{"legacy egg-info with installed-files.txt (paths relative to the egg-info)", fstest.MapFS{
+			"python/PyYAML-5.3-py3.12.egg-info/PKG-INFO":            file("Name: PyYAML\nVersion: 5.3\n"),
+			"python/PyYAML-5.3-py3.12.egg-info/installed-files.txt": file("../yaml/__init__.py\n../yaml/loader.py\n"),
+			"python/yaml/__init__.py":                               file(`__version__ = '5.3'`),
+			"python/yaml/loader.py":                                 file(""),
+		}, ""},
+		{"egg-info without a file list owns its top_level.txt names", fstest.MapFS{
+			"python/PyYAML-5.3-py3.12.egg-info/PKG-INFO":      file("Name: PyYAML\nVersion: 5.3\n"),
+			"python/PyYAML-5.3-py3.12.egg-info/top_level.txt": file("_yaml\nyaml\n"),
+			"python/yaml/__init__.py":                         file(`__version__ = '5.3'`),
+		}, ""},
+		{"distutils egg-info file", fstest.MapFS{
+			"PyYAML-5.3-py3.12.egg-info": file("Metadata-Version: 1.1\nName: PyYAML\nVersion: 5.3\n"),
+			"yaml/__init__.py":           file(`__version__ = '5.3'`),
+		}, ""},
+		{"egg-info for another distribution does not own yaml", fstest.MapFS{
+			"python/six-1.16.0-py3.12.egg-info/PKG-INFO":      file("Name: six\n"),
+			"python/six-1.16.0-py3.12.egg-info/top_level.txt": file("six\n"),
+			"python/yaml/__init__.py":                         file(`__version__ = '5.3'`),
+		}, "stripped-python:python/yaml/:high PyYAML@5.3"},
 		{"bytecode-only package without metadata", fstest.MapFS{
 			"python/requests/__init__.pyc": file("x"),
 			"python/requests/api.pyc":      file("x"),
@@ -235,6 +255,45 @@ func TestIdentifiedFilesAreNotBlindSpots(t *testing.T) {
 	}
 	if s := summary(got); s != "opaque-binary:lib/libatomic.so.1:high" {
 		t.Errorf("got %s", s)
+	}
+}
+
+// TestIdentifiedGemsOwnTheirFiles reproduces the OpenTelemetry Ruby layer:
+// the gem cataloger records only a gem's specification, so the native
+// extension of an identified gem must be owned through it, in both the gem's
+// own directory and the extensions tree. A gem with no identified
+// specification, or one installed under another prefix, still has its
+// libraries reported.
+func TestIdentifiedGemsOwnTheirFiles(t *testing.T) {
+	const gems = "ruby/gems/3.3.0/"
+	elf := file("\x7fELF")
+	files := fstest.MapFS{
+		gems + "specifications/google-protobuf-4.36.2-x86_64-linux-gnu.gemspec":            file(""),
+		gems + "gems/google-protobuf-4.36.2-x86_64-linux-gnu/lib/google/3.3/protobuf_c.so": elf,
+		gems + "specifications/bigdecimal-4.1.3.gemspec":                                   file(""),
+		gems + "gems/bigdecimal-4.1.3/lib/bigdecimal.so":                                   elf,
+		gems + "extensions/x86_64-linux/3.3.0/bigdecimal-4.1.3/bigdecimal.so":              elf,
+		gems + "gems/unlisted-1.0.0/lib/unlisted.so":                                       elf,
+		gems + "extensions/x86_64-linux/3.3.0/unlisted-1.0.0/unlisted.so":                  elf,
+		"other/gems/bigdecimal-4.1.3/lib/bigdecimal.so":                                    elf,
+		"gems/bigdecimal-4.1.3/lib/bigdecimal.so":                                          elf,
+		"specifications/root-1.0.gemspec":                                                  file(""),
+		"gems/root-1.0/root.so":                                                            elf,
+	}
+	got, err := Detect(context.Background(), Input{FS: files, Identified: []string{
+		gems + "specifications/google-protobuf-4.36.2-x86_64-linux-gnu.gemspec",
+		gems + "specifications/bigdecimal-4.1.3.gemspec",
+		"specifications/root-1.0.gemspec",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "opaque-binary:gems/bigdecimal-4.1.3/lib/bigdecimal.so:high" +
+		" | opaque-binary:other/gems/bigdecimal-4.1.3/lib/bigdecimal.so:high" +
+		" | opaque-binary:" + gems + "extensions/x86_64-linux/3.3.0/unlisted-1.0.0/unlisted.so:high" +
+		" | opaque-binary:" + gems + "gems/unlisted-1.0.0/lib/unlisted.so:high"
+	if s := summary(got); s != want {
+		t.Errorf("\ngot  %s\nwant %s", s, want)
 	}
 }
 
