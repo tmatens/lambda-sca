@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -326,5 +327,54 @@ func TestBackendPassesEveryRequestField(t *testing.T) {
 	}
 	if r.Complete {
 		t.Error("--strict-blind-spots was not forwarded")
+	}
+}
+
+// TestScanReportsCaseCollisions checks that names differing only in case
+// reach the report, where a reviewer can see them.
+func TestScanReportsCaseCollisions(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	fn := write(t, in, "function.zip", fixturegen.ZIP(
+		fixturegen.File("lambda_function.py", "import mod\n"),
+		fixturegen.File("Mod.py", "x = 1\n"),
+		fixturegen.File("mod.py", "x = 2\n"),
+	))
+	r, err := Scan(context.Background(), Options{
+		Source: input.LocalSource{Function: fn, Runtime: "python3.12"},
+		Limits: archive.DefaultLimits(),
+		DB:     db.Config{Root: dbtest.Build(t)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]string{{"Mod.py", "mod.py"}}
+	if len(r.Origins) != 1 || !reflect.DeepEqual(r.Origins[0].CaseCollisions, want) {
+		t.Errorf("origins = %+v, want case collisions %v", r.Origins, want)
+	}
+}
+
+// TestScanIdenticalCopiesKeepTheirFindings attaches the same layer twice.
+// Syft gives both copies one package ID, and every copy must still carry
+// its findings.
+func TestScanIdenticalCopiesKeepTheirFindings(t *testing.T) {
+	nettest.Deny(t)
+	in := t.TempDir()
+	fn := write(t, in, "function.zip", fixturegen.ZIP(fixturegen.File("lambda_function.py", "x = 1\n")))
+	layer := write(t, in, "layer.zip", fixturegen.ZIP(prefixed("python/", pyMeta("lsca-fixture-py", "1.0.0"))...))
+	r, err := Scan(context.Background(), Options{
+		Source: input.LocalSource{Function: fn, Layers: []string{"a=" + layer, "b=" + layer}, Runtime: "python3.12"},
+		Limits: archive.DefaultLimits(),
+		DB:     db.Config{Root: dbtest.Build(t)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	perOrigin := map[string]int{}
+	for _, f := range r.Findings {
+		perOrigin[r.Packages[f.Package].Origin.Name]++
+	}
+	if perOrigin["a"] == 0 || perOrigin["a"] != perOrigin["b"] {
+		t.Errorf("findings per origin = %v, want the same non-zero count for a and b", perOrigin)
 	}
 }

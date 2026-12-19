@@ -18,29 +18,29 @@ import (
 type Limits struct {
 	// MaxTotalBytes caps the bytes written to disk across every archive that
 	// shares a Budget.
-	MaxTotalBytes int64
+	MaxTotalBytes int64 `json:"maxTotalBytes"`
 	// MaxInspectedBytes caps the bytes decompressed while checking nested
 	// archives, across every archive and nesting level that shares a Budget.
-	MaxInspectedBytes int64
+	MaxInspectedBytes int64 `json:"maxInspectedBytes"`
 	// MaxEntries caps the number of entries across every archive and nesting
 	// level that shares a Budget.
-	MaxEntries int
+	MaxEntries int `json:"maxEntries"`
 	// MaxEntryRatio caps uncompressed/compressed size for a single entry,
 	// enforced once the entry exceeds RatioFloorBytes.
-	MaxEntryRatio int64
+	MaxEntryRatio int64 `json:"maxEntryRatio"`
 	// MaxArchiveRatio caps total uncompressed bytes over the archive's size
 	// on disk, enforced once the archive exceeds RatioFloorBytes.
-	MaxArchiveRatio int64
+	MaxArchiveRatio int64 `json:"maxArchiveRatio"`
 	// RatioFloorBytes is the output size below which ratios are not checked:
 	// small, highly compressible files are normal.
-	RatioFloorBytes int64
-	// MaxDepth is the deepest nesting checked. The top-level archive is depth
+	RatioFloorBytes int64 `json:"ratioFloorBytes"`
+	// MaxDepth is the deepest nesting checked (--max-nesting). The top-level archive is depth
 	// 0, a jar inside it depth 1. An archive nested deeper is an error,
 	// because the cataloger would open what we had not checked.
-	MaxDepth int
+	MaxDepth int `json:"maxNesting"`
 	// MaxPathBytes and MaxPathComponents bound entry names.
-	MaxPathBytes      int
-	MaxPathComponents int
+	MaxPathBytes      int `json:"maxPathBytes"`
+	MaxPathComponents int `json:"maxPathComponents"`
 }
 
 // DefaultLimits returns the defaults recorded in ADR-0006. Lambda's own quota

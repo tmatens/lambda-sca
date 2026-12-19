@@ -64,6 +64,18 @@ All notable changes are recorded here. The format follows
   (`PyYAML-5.3-py3.12.egg-info`) was taken as part of the name,
   `top_level.txt` was not used, and the single-file distutils form was not
   recognised.
+- The JSON report's `limits` object used Go field names (`MaxTotalBytes`)
+  where every other key is camelCase. It now uses `maxTotalBytes`,
+  `maxEntries`, `maxNesting` and so on. No release had shipped schema 1.0,
+  so `schemaVersion` stays `1.0`.
+- File names in an archive that differ only in case were detected but never
+  reported. Each origin in the JSON report now lists them under
+  `caseCollisions`.
+- Identical package copies at the same relative path in two origins (a
+  layer attached twice, or a layer repeating the function's `node_modules`)
+  shared one engine package ID, so every finding went to the last copy and
+  the others, including a loaded function copy, showed none. Each copy now
+  carries its findings.
 
 - SARIF output for a scan with no findings and no blind spots wrote
   `"rules": null`, which is not valid SARIF 2.1.0. It now writes `[]`, and CI

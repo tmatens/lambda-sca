@@ -52,14 +52,21 @@ func New(provider vulnerability.Provider) *Matcher { return &Matcher{provider: p
 // Match returns every finding for pkgs, sorted by package then ID.
 func (m *Matcher) Match(ctx context.Context, pkgs []catalog.Package) ([]Finding, error) {
 	var syftPkgs []syftpkg.Package
-	index := map[string]int{}
+	// Syft derives a package's ID from its fields, location included, so
+	// the same package at the same relative path in two origins (a layer
+	// attached twice, or a layer that repeats the function's node_modules)
+	// has one ID. Match each ID once and give the findings to every copy.
+	index := map[string][]int{}
 	for i, p := range pkgs {
 		sp, ok := p.Opaque.(syftpkg.Package)
 		if !ok {
 			continue // not matchable: no engine package and no recovered version
 		}
-		syftPkgs = append(syftPkgs, sp)
-		index[string(sp.ID())] = i
+		id := string(sp.ID())
+		if _, seen := index[id]; !seen {
+			syftPkgs = append(syftPkgs, sp)
+		}
+		index[id] = append(index[id], i)
 	}
 	gp := gpkg.FromPackages(syftPkgs, nil, gpkg.SynthesisConfig{GenerateMissingCPEs: false})
 	in := make([]gpkg.Package, 0, len(gp))
@@ -84,11 +91,9 @@ func (m *Matcher) Match(ctx context.Context, pkgs []catalog.Package) ([]Finding,
 	}
 	var out []Finding
 	for _, mt := range matches.Sorted() {
-		i, ok := index[string(mt.Package.ID)]
-		if !ok {
-			continue
+		for _, i := range index[string(mt.Package.ID)] {
+			out = append(out, convert(mt, i))
 		}
-		out = append(out, convert(mt, i))
 	}
 	sort.SliceStable(out, func(a, b int) bool {
 		if out[a].Package != out[b].Package {

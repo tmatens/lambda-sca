@@ -16,15 +16,15 @@
     "modelled": true
   },
   "limits": {
-    "MaxTotalBytes": 0,
-    "MaxInspectedBytes": 0,
-    "MaxEntries": 0,
-    "MaxEntryRatio": 0,
-    "MaxArchiveRatio": 0,
-    "RatioFloorBytes": 0,
-    "MaxDepth": 0,
-    "MaxPathBytes": 0,
-    "MaxPathComponents": 0
+    "maxTotalBytes": 0,
+    "maxInspectedBytes": 0,
+    "maxEntries": 0,
+    "maxEntryRatio": 0,
+    "maxArchiveRatio": 0,
+    "ratioFloorBytes": 0,
+    "maxNesting": 0,
+    "maxPathBytes": 0,
+    "maxPathComponents": 0
   },
   "complete": false,
   "origins": [
